@@ -77,7 +77,7 @@ public final class BackendHooks {
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot initialize pinned SkyHanni backend", error); }
     }
     private static void disableUnrequested(Object object, String path, Set<Object> seen) throws ReflectiveOperationException {
-        if (object == null || !seen.add(object) || !object.getClass().getName().startsWith(ROOT + "config.")) return;
+        if (object == null || !isConfigSection(object.getClass()) || !seen.add(object)) return;
         for (Field field : fields(object.getClass())) {
             if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
             field.setAccessible(true);
@@ -94,9 +94,19 @@ public final class BackendHooks {
     }
     static List<Field> fields(Class<?> type) {
         List<Field> result = new ArrayList<>();
-        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass())
+        for (Class<?> current = type; current != null && configClassName(current); current = current.getSuperclass())
             result.addAll(Arrays.asList(current.getDeclaredFields()));
         return result;
+    }
+    private static boolean configClassName(Class<?> type) {
+        String name = type.getName();
+        return name.equals(ROOT + "config.SkyHanniConfig") || name.startsWith(ROOT + "config.features.");
+    }
+    private static boolean isConfigSection(Class<?> type) {
+        // PositionList and saved data are values, not configuration sections. Never inspect JDK internals.
+        return configClassName(type) && !type.isArray() && !type.isHidden()
+            && !Enum.class.isAssignableFrom(type) && !Collection.class.isAssignableFrom(type)
+            && !Map.class.isAssignableFrom(type);
     }
     public static Object section(BackendCatalog.Feature feature) {
         if (config == null) return null;

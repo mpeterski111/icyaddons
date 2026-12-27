@@ -40,6 +40,7 @@ public final class BackendArchiveChecks {
                  var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
                 checkServices(upstream, backend, modified);
                 checkPropertyControls(modified);
+                checkConfigTraversal(backend, modified);
                 for (var element : audit.getAsJsonArray("includedModules")) {
                     String name = element.getAsString();
                     Throwable baseline = link(original, name);
@@ -56,6 +57,119 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    private static void checkConfigTraversal(Path backend, BackendTestLoader loader) throws Exception {
+        String root = "com.peter.slate.backend.skyhanni.";
+        int[] toggles = {0};
+        try (JarFile jar = new JarFile(backend.toFile())) {
+            for (JarEntry entry : Collections.list(jar.entries())) {
+                if (!entry.getName().endsWith(".class")) continue;
+                try (var input = jar.getInputStream(entry)) {
+                    ClassReader reader = new ClassReader(input);
+                    reader.accept(new ClassVisitor(Opcodes.ASM9) {
+                        @Override public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                            return new FieldVisitor(Opcodes.ASM9) {
+                                @Override public AnnotationVisitor visitAnnotation(String annotation, boolean visible) {
+                                    if (annotation.equals("Lcom/peter/slate/backend/skyhanni/config/FeatureToggle;")) {
+                                        toggles[0]++;
+                                        if (!reader.getClassName().startsWith("com/peter/slate/backend/skyhanni/config/features/"))
+                                            throw new AssertionError("Feature toggle outside supported config sections: " + reader.getClassName());
+                                    }
+                                    return null;
+                                }
+                            };
+                        }
+                    }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                }
+            }
+        }
+        if (toggles[0] == 0) throw new AssertionError("No original configuration toggles inspected");
+        Class<?> bridge = Class.forName("com.peter.slate.core.backend.BackendHooks");
+        var fields = bridge.getDeclaredMethod("fields", Class.class); fields.setAccessible(true);
+        try (var stream = BackendArchiveChecks.class.getResourceAsStream("/skyhanni-features.json")) {
+            if (stream == null) throw new AssertionError("Missing configuration catalog");
+            var catalog = JsonParser.parseReader(new InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var entry : catalog.getAsJsonArray("features")) {
+                var feature = entry.getAsJsonObject();
+                Class<?> owner = Class.forName(root + "config.SkyHanniConfig", false, loader);
+                String path = feature.get("config").getAsString() + "." + feature.get("enabledField").getAsString();
+                for (String name : path.split("\\.")) {
+                    @SuppressWarnings("unchecked") var members = (List<java.lang.reflect.Field>) fields.invoke(null, owner);
+                    var member = members.stream().filter(candidate -> candidate.getName().equals(name)).findFirst();
+                    if (member.isEmpty()) throw new AssertionError("Config traversal cannot resolve selected control: " + path);
+                    owner = member.get().getType();
+                }
+            }
+        }
+        var walk = bridge.getDeclaredMethod("disableUnrequested", Object.class, String.class, Set.class);
+        walk.setAccessible(true);
+        Class<?> position = Class.forName(root + "config.core.config.Position", true, loader);
+        Object point = position.getConstructor(int.class, int.class, float.class, boolean.class, boolean.class).newInstance(11, 17, 1f, false, false);
+        Object positions = Class.forName(root + "config.core.config.PositionList", true, loader).getConstructor().newInstance();
+        @SuppressWarnings("unchecked") List<Object> list = (List<Object>) positions;
+        list.add(point);
+        // This actual SkyHanni collection reproduced the java.util.ArrayList access crash.
+        walk.invoke(null, positions, "positions", Collections.newSetFromMap(new IdentityHashMap<>()));
+        String baseName = "com/peter/slate/backend/skyhanni/config/features/checks/TraversalBase";
+        ClassWriter parent = configFixture(baseName, "java/lang/Object");
+        toggleField(parent, "inherited", "Z", false); parent.visitEnd(); loader.fixture(parent.toByteArray());
+        String sectionName = "com/peter/slate/backend/skyhanni/config/features/checks/TraversalSection";
+        ClassWriter section = configFixture(sectionName, baseName);
+        for (String name : List.of("inventory", "attributeShards", "unlisted", "self", "positions", "data", "array", "enumValue"))
+            section.visitField(Opcodes.ACC_PUBLIC, name, "Ljava/lang/Object;", null, null).visitEnd();
+        toggleField(section, "enabled", "Z", false);
+        toggleField(section, "disabled", "Z", true);
+        String propertyName = "com/peter/slate/backend/skyhanni/deps/moulconfig/observer/Property";
+        toggleField(section, "wrapped", "L" + propertyName + ";", false);
+        section.visitEnd(); Class<?> type = loader.fixture(section.toByteArray());
+        Class<?> contract = Class.forName(propertyName.replace('/', '.'), true, loader);
+        Object config = type.getConstructor().newInstance(), inventory = type.getConstructor().newInstance();
+        Object selected = type.getConstructor().newInstance(), other = type.getConstructor().newInstance();
+        for (Object owner : List.of(config, inventory, selected, other)) {
+            configField(type, "enabled").setBoolean(owner, true);
+            configField(type.getSuperclass(), "inherited").setBoolean(owner, true);
+            configField(type, "wrapped").set(owner, contract.getMethod("of", Object.class).invoke(null, true));
+        }
+        type.getField("inventory").set(config, inventory);
+        type.getField("attributeShards").set(inventory, selected);
+        type.getField("unlisted").set(config, other);
+        type.getField("self").set(config, config);
+        type.getField("self").set(other, config);
+        type.getField("positions").set(config, positions);
+        Map<String, Object> savedData = new HashMap<>(); savedData.put("point", point);
+        type.getField("data").set(config, savedData);
+        type.getField("array").set(config, new Object[]{point});
+        type.getField("enumValue").set(config, java.util.concurrent.TimeUnit.SECONDS);
+        walk.invoke(null, config, "", Collections.newSetFromMap(new IdentityHashMap<>()));
+        if (configField(type, "enabled").getBoolean(other) || configField(type.getSuperclass(), "inherited").getBoolean(other))
+            throw new AssertionError("Unrequested own/inherited toggles remain enabled");
+        if (!configField(type, "disabled").getBoolean(other)) throw new AssertionError("Inverted toggle was not disabled");
+        if (!configField(type, "enabled").getBoolean(selected) || !configField(type.getSuperclass(), "inherited").getBoolean(selected))
+            throw new AssertionError("Selected attribute-shard settings were changed");
+        if (!Boolean.FALSE.equals(contract.getMethod("get").invoke(configField(type, "wrapped").get(other)))
+            || !Boolean.TRUE.equals(contract.getMethod("get").invoke(configField(type, "wrapped").get(selected))))
+            throw new AssertionError("Nested property controls were not handled correctly");
+        if (list.size() != 1 || list.getFirst() != point || savedData.get("point") != point)
+            throw new AssertionError("Saved position/collection data was changed");
+        System.out.println("Config traversal verified " + toggles[0] + " original toggle declarations; actual PositionList, nested/inherited/inverted controls, saved collections and cycles passed.");
+    }
+    private static ClassWriter configFixture(String name, String parent) {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V25, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, name, null, parent, null);
+        MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        constructor.visitCode(); constructor.visitVarInsn(Opcodes.ALOAD, 0);
+        constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, parent, "<init>", "()V", false);
+        constructor.visitInsn(Opcodes.RETURN); constructor.visitMaxs(1, 1); constructor.visitEnd();
+        return writer;
+    }
+    private static void toggleField(ClassWriter writer, String name, String descriptor, boolean inverted) {
+        FieldVisitor field = writer.visitField(Opcodes.ACC_PRIVATE, name, descriptor, null, null);
+        AnnotationVisitor annotation = field.visitAnnotation("Lcom/peter/slate/backend/skyhanni/config/FeatureToggle;", true);
+        if (inverted) annotation.visit("trueIsEnabled", false);
+        annotation.visitEnd(); field.visitEnd();
+    }
+    private static java.lang.reflect.Field configField(Class<?> type, String name) throws Exception {
+        var field = type.getDeclaredField(name); field.setAccessible(true); return field;
     }
     private static final class BackendTestLoader extends URLClassLoader {
         BackendTestLoader(URL[] urls) { super(urls, BackendArchiveChecks.class.getClassLoader()); }
