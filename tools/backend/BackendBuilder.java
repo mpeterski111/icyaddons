@@ -95,6 +95,10 @@ public final class BackendBuilder {
                 byte[] bytes = entry.getValue();
                 String renamed = path.replace(OLD, NEW).replace("assets/skyhanni/", "assets/slate_backend/")
                     .replace("mixins.skyhanni.json", "mixins.slate_backend.json").replace("skyhanni.classtweaker", "slate_backend.classtweaker");
+                if (path.startsWith("META-INF/services/")) {
+                    // ServiceLoader looks up the interface's binary name in the filename, not its contents.
+                    renamed = "META-INF/services/" + NAMES.mapValue(path.substring("META-INF/services/".length()));
+                }
                 if (path.endsWith(".class")) {
                     ClassNode originalNode = node(bytes);
                     if (PATCHED.contains(originalNode.name)) {

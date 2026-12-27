@@ -36,6 +36,7 @@ public final class BackendArchiveChecks {
             int linked = 0;
             try (var modified = new URLClassLoader(urls.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader());
                  var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
+                checkServices(upstream, backend, modified);
                 for (var element : audit.getAsJsonArray("includedModules")) {
                     String name = element.getAsString();
                     Throwable baseline = link(original, name);
@@ -52,6 +53,40 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void checkServices(Path upstream, Path backend, ClassLoader loader) throws Exception {
+        int checked = 0;
+        String prefix = "META-INF/services/";
+        try (JarFile original = new JarFile(upstream.toFile()); JarFile relocated = new JarFile(backend.toFile())) {
+            for (JarEntry entry : Collections.list(original.entries())) {
+                if (entry.isDirectory() || !entry.getName().startsWith(prefix)) continue;
+                String service = relocate(entry.getName().substring(prefix.length()));
+                String descriptor = prefix + service;
+                JarEntry registration = relocated.getJarEntry(descriptor);
+                if (registration == null) throw new AssertionError("Missing relocated service registration: " + descriptor);
+                if (loader.getResource(descriptor) == null) throw new AssertionError("Service registration is not visible to its class loader: " + service);
+                List<String> expected;
+                try (var stream = original.getInputStream(entry)) {
+                    expected = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
+                        .map(line -> line.split("#", 2)[0].trim()).filter(line -> !line.isEmpty())
+                        .map(BackendArchiveChecks::relocate).toList();
+                }
+                Class<?> contract = Class.forName(service, false, loader);
+                Set<String> providers = new HashSet<>();
+                // Provider.type() discovers implementations without constructing them or initializing Minecraft.
+                ServiceLoader.load((Class) contract, loader).stream().forEach(provider ->
+                    providers.add(((ServiceLoader.Provider<?>) provider).type().getName()));
+                if (expected.isEmpty() || !providers.containsAll(expected))
+                    throw new AssertionError("Service provider discovery failed for " + service + ": " + providers);
+                checked++;
+            }
+        }
+        if (checked < 2) throw new AssertionError("Expected Minecraft platform and waypoint-format service checks");
+        System.out.println("Java ServiceLoader discovered all providers for " + checked + " relocated services without provider initialization.");
+    }
+    private static String relocate(String name) {
+        return name.replace("at.hannibal2.skyhanni.", "com.peter.slate.backend.skyhanni.");
     }
     private static String normalize(String value) { return String.valueOf(value).replace("com/peter/slate/backend/skyhanni", "at/hannibal2/skyhanni").replace("com.peter.slate.backend.skyhanni", "at.hannibal2.skyhanni"); }
     private static Throwable link(ClassLoader loader, String name) {
