@@ -6,6 +6,8 @@ import java.net.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.jar.*;
+import java.util.function.BooleanSupplier;
+import org.objectweb.asm.*;
 
 /** Links class signatures without initializing the mod, Minecraft, native libraries or a window. */
 public final class BackendArchiveChecks {
@@ -34,9 +36,10 @@ public final class BackendArchiveChecks {
             // Both class loaders share the same runtime dependencies, including the original renderer.
             originals.addAll(urls.stream().filter(url -> !url.getPath().endsWith("slate-skyhanni-backend.jar") && !url.getPath().equals(release.toUri().getPath())).toList());
             int linked = 0;
-            try (var modified = new URLClassLoader(urls.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader());
+            try (var modified = new BackendTestLoader(urls.toArray(URL[]::new));
                  var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
                 checkServices(upstream, backend, modified);
+                checkPropertyControls(modified);
                 for (var element : audit.getAsJsonArray("includedModules")) {
                     String name = element.getAsString();
                     Throwable baseline = link(original, name);
@@ -53,6 +56,42 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    private static final class BackendTestLoader extends URLClassLoader {
+        BackendTestLoader(URL[] urls) { super(urls, BackendArchiveChecks.class.getClassLoader()); }
+        Class<?> fixture(byte[] bytes) { return defineClass(null, bytes, 0, bytes.length); }
+    }
+    private static void checkPropertyControls(BackendTestLoader loader) throws Exception {
+        String propertyName = "com/peter/slate/backend/skyhanni/deps/moulconfig/observer/Property";
+        Class<?> contract = Class.forName(propertyName.replace('/', '.'), true, loader);
+        Object value = contract.getMethod("of", Object.class).invoke(null, false);
+        if (java.lang.reflect.Modifier.isPublic(value.getClass().getModifiers()))
+            throw new AssertionError("Regression must exercise the bundled non-public property implementation");
+        String name = "slate/build/fixture/PropertyControls", descriptor = "L" + propertyName + ";";
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V25, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, name, null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_PUBLIC, "enabled", descriptor, null, null).visitEnd();
+        MethodVisitor ctor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(" + descriptor + ")V", null, null);
+        ctor.visitCode(); ctor.visitVarInsn(Opcodes.ALOAD, 0);
+        ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        ctor.visitVarInsn(Opcodes.ALOAD, 0); ctor.visitVarInsn(Opcodes.ALOAD, 1);
+        ctor.visitFieldInsn(Opcodes.PUTFIELD, name, "enabled", descriptor);
+        ctor.visitInsn(Opcodes.RETURN); ctor.visitMaxs(2, 2); ctor.visitEnd(); writer.visitEnd();
+        Class<?> fixture = loader.fixture(writer.toByteArray());
+        Object config = fixture.getConstructor(contract).newInstance(value);
+        var field = fixture.getField("enabled");
+        Class<?> bridge = Class.forName("com.peter.slate.core.backend.BackendHooks");
+        var setter = bridge.getDeclaredMethod("setBoolean", Object.class, java.lang.reflect.Field.class, boolean.class);
+        setter.setAccessible(true);
+        setter.invoke(null, config, field, true);
+        if (!Boolean.TRUE.equals(contract.getMethod("get").invoke(value))) throw new AssertionError("Property write failed");
+        var getter = bridge.getDeclaredMethod("booleanGetter", Object.class, java.lang.reflect.Field.class);
+        getter.setAccessible(true);
+        BooleanSupplier control = (BooleanSupplier) getter.invoke(null, config, field);
+        if (!control.getAsBoolean()) throw new AssertionError("Property getter failed");
+        setter.invoke(null, config, field, false);
+        if (control.getAsBoolean()) throw new AssertionError("Property getter cached a stale value");
+        System.out.println("Slate controls read/write the bundled non-public MoulConfig property through its public contract.");
     }
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void checkServices(Path upstream, Path backend, ClassLoader loader) throws Exception {

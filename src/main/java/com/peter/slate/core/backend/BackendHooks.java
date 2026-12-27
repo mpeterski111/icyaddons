@@ -71,18 +71,7 @@ public final class BackendHooks {
             applyControls();
             for (var feature : BackendCatalog.features()) {
                 Object owner = section(feature); Field field = field(owner, feature.enabledField());
-                MethodHandle getter;
-                if (field.getType() == boolean.class || field.getType() == Boolean.class)
-                    getter = MethodHandles.lookup().unreflectGetter(field).bindTo(owner);
-                else {
-                    Object property = field.get(owner);
-                    getter = MethodHandles.lookup().unreflect(property.getClass().getMethod("get")).bindTo(property);
-                }
-                MethodHandle bound = getter.asType(MethodType.methodType(boolean.class));
-                NATIVE_FLAGS.put(feature.id(), () -> {
-                    try { return (boolean) bound.invokeExact(); }
-                    catch (Throwable error) { throw new IllegalStateException("Cannot read original feature control", error); }
-                });
+                NATIVE_FLAGS.put(feature.id(), booleanGetter(owner, field));
             }
             LoggerFactory.getLogger("slate").info("Loaded original SkyHanni backend with {} selected feature groups", BackendCatalog.features().size());
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot initialize pinned SkyHanni backend", error); }
@@ -136,8 +125,23 @@ public final class BackendHooks {
         if (field.getType() == boolean.class || field.getType() == Boolean.class) field.set(section, value);
         else {
             Object property = field.get(section);
-            property.getClass().getMethod("set", Object.class).invoke(property, value);
+            // PropertyImpl is package-private; invoke through the field's public Property contract.
+            field.getType().getMethod("set", Object.class).invoke(property, value);
         }
+    }
+    private static BooleanSupplier booleanGetter(Object owner, Field field) throws ReflectiveOperationException {
+        MethodHandle getter;
+        if (field.getType() == boolean.class || field.getType() == Boolean.class)
+            getter = MethodHandles.lookup().unreflectGetter(field).bindTo(owner);
+        else {
+            Object property = field.get(owner);
+            getter = MethodHandles.lookup().unreflect(field.getType().getMethod("get")).bindTo(property);
+        }
+        MethodHandle bound = getter.asType(MethodType.methodType(boolean.class));
+        return () -> {
+            try { return (boolean) bound.invokeExact(); }
+            catch (Throwable error) { throw new IllegalStateException("Cannot read original feature control", error); }
+        };
     }
     public static boolean trackerEnabled(String name) {
         var feature = trackerFeature(name);
