@@ -1,0 +1,35 @@
+SkyHanni backend bundled by Slate
+Copyright SkyHanni contributors. Upstream license: GNU LGPL 2.1.
+Upstream: https://github.com/SkyHanniStudios/SkyHanni
+Release: 9.10.0
+Source revision: d7b54f35f2b73673e173a33a7d4aa4d4162bed30
+Full upstream license: SkyHanni-LGPL-2.1.txt in this directory.
+Individual source files retain their original copyright and license notices.
+
+Slate bundles the original official Minecraft-specific SkyHanni binary.
+Feature logic is not translated or independently reimplemented.
+See skyhanni-features.json for the selected inventory, value, experiment,
+deployable, dropped-Slayer-item and profit-tracker implementations.
+
+Modifications by peter for Slate (2026): mechanical namespace/resource/mod-id
+relocation; a restricted module registry; disabled-feature event gating;
+per-tracker Position substitution; selected config initialization; removal of
+the standalone updater payload and update module registration.
+Four framework classes have integration hooks: LoadedModules,
+EventListeners.Listener, SkyHanniTracker and ConfigManager. Original feature
+classes are compared with mechanically relocated upstream class bytes.
+The packaged slate-backend-audit.json lists included and excluded modules.
+
+Corresponding original source, build files and integration code:
+https://github.com/mpeterski111/slate/tree/main/third_party/skyhanni
+https://github.com/mpeterski111/slate/tree/main/tools/backend
+They are also included in Slate's sources JAR. Rebuild with Java 25 and
+./gradlew build, or tools/build-supported.ps1 for both supported targets.
+Pinned official input JARs are downloaded at build time and SHA-256 checked.
+The backend remains a replaceable nested Fabric JAR in META-INF/jars.
+Slate adds no restriction on debugging modifications to the LGPL component.
+
+Original repository/price services and profile storage are retained.
+Repository datasets retain their respective SkyHanni-REPO and
+NotEnoughUpdates-REPO licenses; copies of those MIT licenses are provided here.
+This integration is independent and is not endorsed by SkyHanni contributors.

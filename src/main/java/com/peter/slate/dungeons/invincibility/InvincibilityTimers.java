@@ -93,27 +93,49 @@ public final class InvincibilityTimers {
             || MinecraftGuiAccess.screen(client) instanceof SlateHudScreen) return;
 
         if (cfg.showTitle && procTitle != null && procTitleTicks > 0) {
-            int screenWidth = client.getWindow().getGuiScaledWidth();
-            int screenHeight = client.getWindow().getGuiScaledHeight();
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(screenWidth / 2f, screenHeight / 2f);
-            graphics.pose().scale(3f, 3f);
-            graphics.centeredText(client.font, procTitle, 0, -client.font.lineHeight / 2, 0xFFFFFFFF);
-            graphics.pose().popMatrix();
+            drawProcTitle(graphics, client, procTitle);
         }
 
         if (!SlateClient.isInDungeon()) return;
+        drawTimers(graphics, client, false);
+    }
+
+    public static InvincibilityLayout.Bounds timerBounds(Minecraft client, int width, int height) {
+        var cfg = InvincibilityConfig.get();
+        int count = (cfg.showSpirit ? 1 : 0) + (cfg.showBonzo ? 1 : 0) + (cfg.showPhoenix ? 1 : 0);
+        return InvincibilityLayout.bounds(width, height, 18 + client.font.width("180.00s"), Math.max(1, count) * 16,
+            cfg.scale, cfg.hudX, cfg.hudY, false);
+    }
+    public static InvincibilityLayout.Bounds titleBounds(Minecraft client, int width, int height, String text) {
+        var cfg = InvincibilityConfig.get();
+        return InvincibilityLayout.bounds(width, height, client.font.width(text), client.font.lineHeight,
+            cfg.titleScale, cfg.titleX, cfg.titleY, true);
+    }
+    public static void drawPreview(GuiGraphicsExtractor graphics, Minecraft client, boolean title) {
+        if (title) drawProcTitle(graphics, client, "Spirit"); else drawTimers(graphics, client, true);
+    }
+    private static void drawProcTitle(GuiGraphicsExtractor graphics, Minecraft client, String text) {
+        var box = titleBounds(client, graphics.guiWidth(), graphics.guiHeight(), text);
+        graphics.pose().pushMatrix(); graphics.pose().translate(box.x(), box.y()); graphics.pose().scale(box.scale(), box.scale());
+        graphics.text(client.font, text, 0, 0, 0xFFFFFFFF, true); graphics.pose().popMatrix();
+    }
+    private static void drawTimers(GuiGraphicsExtractor graphics, Minecraft client, boolean preview) {
+        var cfg = InvincibilityConfig.get();
+        var box = timerBounds(client, graphics.guiWidth(), graphics.guiHeight());
         int visible = 0;
         for (Type type : Type.values()) {
-            if (!type.enabled(cfg) || (!cfg.showReady && type.activeTicks == 0 && type.cooldownTicks == 0)) continue;
+            if (!type.enabled(cfg) || (!preview && !cfg.showReady && type.activeTicks == 0 && type.cooldownTicks == 0)) continue;
             int y = visible++ * 16;
             graphics.pose().pushMatrix();
-            graphics.pose().translate(cfg.hudX, cfg.hudY);
-            graphics.pose().scale(Math.max(0.5f, Math.min(3f, cfg.scale)), Math.max(0.5f, Math.min(3f, cfg.scale)));
+            graphics.pose().translate(box.x(), box.y());
+            graphics.pose().scale(box.scale(), box.scale());
             graphics.item(type.icon, 0, y);
             String text;
             int color;
-            if (type.activeTicks > 0) {
+            if (preview) {
+                text = switch (type) { case SPIRIT -> "3.00s"; case BONZO -> "180.00s"; case PHOENIX -> "60.00s"; };
+                color = type == Type.SPIRIT ? 0xFFFFAA00 : 0xFFFF5555;
+            } else if (type.activeTicks > 0) {
                 text = seconds(type.activeTicks);
                 color = 0xFFFFAA00;
             } else if (type.cooldownTicks > 0) {

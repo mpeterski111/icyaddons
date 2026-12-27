@@ -1,0 +1,404 @@
+{
+  "upstream": "SkyHanniStudios/SkyHanni",
+  "version": "9.10.0",
+  "revision": "d7b54f35f2b73673e173a33a7d4aa4d4162bed30",
+  "features": [
+    {
+      "id": "deployable-display",
+      "name": "Deployable Display",
+      "kind": "combat",
+      "modules": [
+        "at.hannibal2.skyhanni.features.combat.DeployableDisplay"
+      ],
+      "config": "combat.deployable",
+      "enabledField": "enabled",
+      "position": "position"
+    },
+    {
+      "id": "flare-display",
+      "name": "Flare Display",
+      "kind": "combat",
+      "modules": [
+        "at.hannibal2.skyhanni.features.combat.FlareDisplay"
+      ],
+      "config": "combat.flare",
+      "enabledField": "enabled",
+      "position": "position"
+    },
+    {
+      "id": "attribute-shard-helper",
+      "name": "Attribute Shard Helper",
+      "kind": "inventory",
+      "modules": [
+        "at.hannibal2.skyhanni.features.inventory.attribute.AttributeShardsData",
+        "at.hannibal2.skyhanni.features.inventory.attribute.AttributeShardOverlay",
+        "at.hannibal2.skyhanni.features.inventory.attribute.AttributesShardsInventory",
+        "at.hannibal2.skyhanni.features.inventory.attribute.HuntingBoxValue"
+      ],
+      "config": "inventory.attributeShards",
+      "enabledField": "enabled",
+      "position": "displayPosition"
+    },
+    {
+      "id": "estimated-chest-value",
+      "name": "Estimated Chest Value",
+      "kind": "inventory",
+      "modules": [
+        "at.hannibal2.skyhanni.features.inventory.ChestValue"
+      ],
+      "config": "inventory.chestValueConfig",
+      "enabledField": "enabled",
+      "position": "position"
+    },
+    {
+      "id": "estimated-item-value",
+      "name": "Estimated Item Value",
+      "kind": "inventory",
+      "modules": [
+        "at.hannibal2.skyhanni.features.misc.items.EstimatedItemValue",
+        "at.hannibal2.skyhanni.features.misc.items.EstimatedItemValueTooltip",
+        "at.hannibal2.skyhanni.features.inventory.wardrobe.EstimatedWardrobePrice",
+        "at.hannibal2.skyhanni.features.inventory.wardrobe.ArmorWardrobeApi",
+        "at.hannibal2.skyhanni.features.inventory.wardrobe.EquipmentWardrobeApi"
+      ],
+      "config": "inventory.estimatedItemValues",
+      "enabledField": "enabled",
+      "position": "position"
+    },
+    {
+      "id": "experiment-notifier",
+      "name": "Experiment Notifier",
+      "kind": "inventory",
+      "modules": [
+        "at.hannibal2.skyhanni.features.inventory.experimentationtable.superpairs.UltraRareBookAlert",
+        "at.hannibal2.skyhanni.features.inventory.experimentationtable.superpairs.SuperpairHighlight"
+      ],
+      "config": "inventory.experimentationTable.superpairs",
+      "enabledField": "ultraRareBookAlert",
+      "position": "displayPosition"
+    },
+    {
+      "id": "slayer-items-on-ground",
+      "name": "Slayer Items on Ground",
+      "kind": "slayer",
+      "modules": [
+        "at.hannibal2.skyhanni.features.slayer.SlayerItemsOnGround"
+      ],
+      "config": "slayer.itemsOnGround",
+      "enabledField": "enabled",
+      "position": null
+    },
+    {
+      "id": "corpse-tracker",
+      "name": "Corpse Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.mining.glacitemineshaft.corpse.CorpseTracker"
+      ],
+      "config": "mining.glaciteMineshaft.corpseTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/mining/glacitemineshaft/corpse/CorpseTracker.kt",
+      "sha256": "20d2cf97952f228d4c5c53e11e0f01fdf4f1f500437c9feaf4ecb5db97c0a3e7"
+    },
+    {
+      "id": "crop-fever-tracker",
+      "name": "Crop Fever Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.garden.tracker.CropFeverTracker"
+      ],
+      "config": "garden.cropFeverTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/garden/tracker/CropFeverTracker.kt",
+      "sha256": "6a13440f68381f841f19b4d215129909205924aa467dbe7706a1cc9558c315ce"
+    },
+    {
+      "id": "crystal-nucleus-tracker",
+      "name": "Crystal Nucleus Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.mining.crystalhollows.CrystalNucleusTracker"
+      ],
+      "config": "mining.crystalNucleusTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/mining/crystalhollows/CrystalNucleusTracker.kt",
+      "sha256": "5ff6c9262830910f87365e4255064673c348f958f4d211527431d57400554c75"
+    },
+    {
+      "id": "dark-monolith-features",
+      "name": "Dark Monolith Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.mining.DarkMonolithFeatures"
+      ],
+      "config": "mining.darkMonolith",
+      "enabledField": "tracker",
+      "position": "trackerPosition",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/mining/DarkMonolithFeatures.kt",
+      "sha256": "3a1d994f10ca221fba23010e1ed247c8f0c0d1cbd366eb7967d2e339122e62d3"
+    },
+    {
+      "id": "diana-profit-tracker",
+      "name": "Diana Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.event.diana.DianaProfitTracker"
+      ],
+      "config": "event.diana.dianaProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/event/diana/DianaProfitTracker.kt",
+      "sha256": "824526700b36702510b2e4712b182ae7f8470208bac0dc8da371a5ff89752d4c"
+    },
+    {
+      "id": "draconic-sacrifice-tracker",
+      "name": "Draconic Sacrifice Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.misc.DraconicSacrificeTracker"
+      ],
+      "config": "combat.endIsland.draconicSacrificeTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/misc/DraconicSacrificeTracker.kt",
+      "sha256": "ce7a5bafee90481d413f0ce84b428d9b6592fce24934b0b9103afadc9c179c47"
+    },
+    {
+      "id": "dragon-profit-tracker",
+      "name": "Dragon Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.combat.end.DragonProfitTracker"
+      ],
+      "config": "combat.endIsland.dragon.dragonProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/combat/end/DragonProfitTracker.kt",
+      "sha256": "d8c6900286d860982e2492e7dd9c3dfa3ff2e158e7b44a42c909029ca19b6618"
+    },
+    {
+      "id": "ender-node-tracker",
+      "name": "Ender Node Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.combat.end.endernodetracker.EnderNodeTracker"
+      ],
+      "config": "combat.endIsland.enderNodeTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/combat/end/endernodetracker/EnderNodeTracker.kt",
+      "sha256": "e888e79500a7b066e48d4d9965e469377fd400e4a35adf1d9c327b160a3218f2"
+    },
+    {
+      "id": "experiments-profit-tracker",
+      "name": "Experiments Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.inventory.experimentationtable.ExperimentsProfitTracker"
+      ],
+      "config": "inventory.experimentationTable.experimentsProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/inventory/experimentationtable/ExperimentsProfitTracker.kt",
+      "sha256": "e19666e8d8619bd13d9888bf0247bd7fa2bb9c2e372a06b6d093ad962fc1602c"
+    },
+    {
+      "id": "fishing-profit-tracker",
+      "name": "Fishing Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.fishing.tracker.FishingProfitTracker"
+      ],
+      "config": "fishing.fishingProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/fishing/tracker/FishingProfitTracker.kt",
+      "sha256": "89bd9a3508a6453c08e01ccee76c12cdf14221993cccc14cc104f95308811336"
+    },
+    {
+      "id": "foraging-tracker",
+      "name": "Foraging Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.foraging.ForagingTracker"
+      ],
+      "config": "foraging.tracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/foraging/ForagingTracker.kt",
+      "sha256": "2723ed2a535160578533407a968131308078725bebccdc0c5c4841d4eebe8c0c"
+    },
+    {
+      "id": "excavator-profit-tracker",
+      "name": "Fossil Excavation Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.mining.fossilexcavator.ExcavatorProfitTracker"
+      ],
+      "config": "mining.fossilExcavator.profitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/mining/fossilexcavator/ExcavatorProfitTracker.kt",
+      "sha256": "ee64ee623c9aeb9a3b473288d104801cb73e1f01fefc2de853dbc479e9d38b94"
+    },
+    {
+      "id": "frozen-treasure-tracker",
+      "name": "Frozen Treasure Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.event.jerry.frozentreasure.FrozenTreasureTracker"
+      ],
+      "config": "event.winter.frozenTreasureTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/event/jerry/frozentreasure/FrozenTreasureTracker.kt",
+      "sha256": "04c9238c5967498e778fa8ffcc3296937c80fe755c2e06d9133b4455ebd00f9a"
+    },
+    {
+      "id": "ghost-tracker",
+      "name": "Ghost Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.combat.ghosttracker.GhostTracker"
+      ],
+      "config": "combat.ghostCounter",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/combat/ghosttracker/GhostTracker.kt",
+      "sha256": "7a682b261c1e0fb2d2b66ee2439ec9de505251d9e3e89efe23d62da149e032c4"
+    },
+    {
+      "id": "gift-profit-tracker",
+      "name": "Gift Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.gifting.GiftProfitTracker"
+      ],
+      "config": "event.gifting.giftProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/gifting/GiftProfitTracker.kt",
+      "sha256": "cbd00d2749b6e7b37c6dd95a8aa261c4865ffc7dec4543d9a631951912c32e63"
+    },
+    {
+      "id": "hunting-profit-tracker",
+      "name": "Hunting Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.hunting.HuntingProfitTracker"
+      ],
+      "config": "hunting.huntingProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/hunting/HuntingProfitTracker.kt",
+      "sha256": "facf86c23d1ad1bd47645d9c75933c38cc5a5e445f319c7886c6dd75dd259ace"
+    },
+    {
+      "id": "inferno-minion-profit-tracker",
+      "name": "Inferno Minion Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.minion.InfernoMinionProfitTracker"
+      ],
+      "config": "misc.minions.infernoProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/minion/InfernoMinionProfitTracker.kt",
+      "sha256": "0b36c9d43931364eb02b4eb43a10b2ae92ff6d0d8e363c411c79bdc49c6193bb"
+    },
+    {
+      "id": "pest-profit-tracker",
+      "name": "Pest Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.garden.tracker.PestProfitTracker"
+      ],
+      "config": "garden.pests.pestProfitTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/garden/tracker/PestProfitTracker.kt",
+      "sha256": "bbbc4ec0e7e47b41d3ca51c3af5e405f2c4929f467ca1c3f6ad3f01abc762185"
+    },
+    {
+      "id": "powder-tracker",
+      "name": "Powder Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.mining.powdertracker.PowderTracker"
+      ],
+      "config": "mining.powderTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/mining/powdertracker/PowderTracker.kt",
+      "sha256": "445a527879db4104978a92a9749d175d703dc7efca41dd25094ec22daa217010"
+    },
+    {
+      "id": "rare-crop-tracker",
+      "name": "Rare Crop Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.garden.tracker.RareCropTracker"
+      ],
+      "config": "garden.rareCropTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/garden/tracker/RareCropTracker.kt",
+      "sha256": "e2f5c1afe84ee72295720d14de8b6db268d28e5db81e6c32b119662b12e11491"
+    },
+    {
+      "id": "shiny-orb-tracker",
+      "name": "Shiny Orb Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.event.yearofthepig.ShinyOrbTracker"
+      ],
+      "config": "event.yearOfThePig.shinyOrbTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/event/yearofthepig/ShinyOrbTracker.kt",
+      "sha256": "f7b1a98a3ad80557611aaadc6b5f3dda476a0880787aa1af5d7a1531cb4cb5c3"
+    },
+    {
+      "id": "slayer-profit-tracker",
+      "name": "Slayer Profit Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.slayer.SlayerProfitTracker"
+      ],
+      "config": "slayer.itemProfitTracker",
+      "enabledField": "enabled",
+      "position": "pos",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/slayer/SlayerProfitTracker.kt",
+      "sha256": "a88cd3ee777a914c0b2d45162e20eb3ba420b658ac34a55ecb5fc5f63ec584dc"
+    },
+    {
+      "id": "timite-tracker",
+      "name": "Timite Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.rift.area.mountaintop.TimiteTracker"
+      ],
+      "config": "rift.area.mountaintop.timite",
+      "enabledField": "tracker",
+      "position": "trackerPosition",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/rift/area/mountaintop/TimiteTracker.kt",
+      "sha256": "69d9b84d74b11c9baa2ce16c16b1e142cb4d55d01905a742d1ebf2d811db266a"
+    },
+    {
+      "id": "vermin-tracker",
+      "name": "Vermin Tracker",
+      "kind": "tracker",
+      "modules": [
+        "at.hannibal2.skyhanni.features.rift.area.westvillage.VerminTracker"
+      ],
+      "config": "rift.area.westVillage.verminTracker",
+      "enabledField": "enabled",
+      "position": "position",
+      "source": "src/main/java/at/hannibal2/skyhanni/features/rift/area/westvillage/VerminTracker.kt",
+      "sha256": "1d2c8ee3a3938a4b3ec712599a733c14e26c9020c62c1bebb8017f58e6270610"
+    }
+  ]
+}

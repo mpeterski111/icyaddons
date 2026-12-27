@@ -33,7 +33,9 @@ public class SlateHudScreen extends CopyableScreen {
         STORM_CRUSHED("Storm Crushed"),
         STORM_DEATH("Storm Death"),
         DRAGON_TIMERS("M7 Dragons"),
-        RAG_STRENGTH("Rag Strength");
+        RAG_STRENGTH("Rag Strength"),
+        INVINCIBILITY_TIMERS("Invincibility Timers"),
+        INVINCIBILITY_TITLE("Invincibility Proc");
 
         final String label;
 
@@ -52,6 +54,8 @@ public class SlateHudScreen extends CopyableScreen {
     private boolean draggingStormDeath;
     private boolean draggingDragons;
     private boolean draggingRagStrength;
+    private boolean draggingInvincibility, draggingInvincibilityTitle;
+    private final com.peter.slate.dungeons.invincibility.InvincibilityConfig invincibility = com.peter.slate.dungeons.invincibility.InvincibilityConfig.get();
     private boolean draggingReminder;
     private boolean resizingReminder;
     private boolean resizingStorm;
@@ -100,6 +104,15 @@ public class SlateHudScreen extends CopyableScreen {
         var screen = new SlateHudScreen(parent);
         screen.focus = Preview.RAG_STRENGTH;
         return screen;
+    }
+    public static SlateHudScreen invincibility(Screen parent, boolean title) {
+        var screen = new SlateHudScreen(parent);
+        screen.focus = title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS;
+        return screen;
+    }
+    private com.peter.slate.dungeons.invincibility.InvincibilityLayout.Bounds invincibilityBounds(boolean title) {
+        return title ? com.peter.slate.dungeons.invincibility.InvincibilityTimers.titleBounds(minecraft, width, height, "Spirit")
+            : com.peter.slate.dungeons.invincibility.InvincibilityTimers.timerBounds(minecraft, width, height);
     }
 
     @Override protected void init() {
@@ -162,6 +175,12 @@ public class SlateHudScreen extends CopyableScreen {
             RagStrengthHud.draw(graphics, font, RagStrengthHud.PREVIEW, width, height);
             graphics.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, 0xFFFFFFFF);
         }
+        for (boolean title : new boolean[]{false, true}) {
+            if (!shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)) continue;
+            var box = invincibilityBounds(title);
+            com.peter.slate.dungeons.invincibility.InvincibilityTimers.drawPreview(graphics, minecraft, title);
+            graphics.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, 0xFFFFFFFF);
+        }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (selectedElement != null) {
             String hint = "Left + drag to move " + selectedElement;
@@ -183,6 +202,15 @@ public class SlateHudScreen extends CopyableScreen {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (previewPicker.isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
         if (button == 0) selectedElement = null;
+        if (button == 0) for (boolean title : new boolean[]{false, true}) {
+            if (!shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)) continue;
+            var box = invincibilityBounds(title);
+            if (!box.contains(event.x(), event.y())) continue;
+            draggingInvincibility = true; draggingInvincibilityTitle = title;
+            selectedElement = title ? "Invincibility Proc Title" : "Invincibility Timers";
+            dragOffsetX = (int) event.x() - box.x(); dragOffsetY = (int) event.y() - box.y();
+            return true;
+        }
         var strength = ragBounds();
         if (button == 0 && shows(Preview.RAG_STRENGTH)
             && overEvent(event, strength.x() - 1, strength.y() - 1, strength.width() + 2, strength.height() + 2)) {
@@ -276,6 +304,14 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingInvincibility) {
+            var box = invincibilityBounds(draggingInvincibilityTitle);
+            int x = CpsHud.clampX((int) event.x() - dragOffsetX, width, box.width());
+            int y = CpsHud.clampY((int) event.y() - dragOffsetY, height, box.height());
+            if (draggingInvincibilityTitle) { invincibility.titleX = x; invincibility.titleY = y; }
+            else { invincibility.hudX = x; invincibility.hudY = y; }
+            return true;
+        }
         if (draggingRagStrength) {
             var box = ragBounds();
             rag.strengthHudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, box.width());
@@ -331,6 +367,9 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingInvincibility && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
+            draggingInvincibility = false; invincibility.save(); return true;
+        }
         if (draggingRagStrength && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingRagStrength = false;
             rag.save();
@@ -383,6 +422,7 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public void onClose() {
+        invincibility.save();
         rag.save();
         TermReminderConfig.get().save();
         storm.save();
@@ -396,6 +436,12 @@ public class SlateHudScreen extends CopyableScreen {
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0 || previewPicker.isMouseOver(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
+        for (boolean title : new boolean[]{false, true}) if (shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)
+                && invincibilityBounds(title).contains(mouseX, mouseY)) {
+            if (title) invincibility.titleScale = Math.clamp(invincibility.titleScale + step, 0.5f, 8f);
+            else invincibility.scale = Math.clamp(invincibility.scale + step, 0.5f, 3f);
+            invincibility.save(); return true;
+        }
         var strength = ragBounds();
         if (shows(Preview.RAG_STRENGTH)
             && contains(mouseX, mouseY, strength.x(), strength.y(), strength.width(), strength.height())) {
@@ -444,6 +490,12 @@ public class SlateHudScreen extends CopyableScreen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
+        for (boolean title : new boolean[]{false, true}) if (shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)
+                && invincibilityBounds(title).contains(lastMouseX, lastMouseY)) {
+            if (title) { invincibility.titleX = invincibility.titleY = -1; invincibility.titleScale = 3; }
+            else { invincibility.hudX = 3; invincibility.hudY = 48; invincibility.scale = 1; }
+            invincibility.save(); return true;
+        }
         var strength = ragBounds();
         if (shows(Preview.RAG_STRENGTH) && over(strength.x(), strength.y(), strength.width(), strength.height())) {
             rag.strengthHudX = rag.strengthHudY = -1;

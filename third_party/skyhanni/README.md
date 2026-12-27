@@ -1,0 +1,59 @@
+# Original SkyHanni backend
+
+SkyHanni 9.10.0, commit `d7b54f35f2b73673e173a33a7d4aa4d4162bed30`.
+Copyright SkyHanni contributors. [Original source](https://github.com/SkyHanniStudios/SkyHanni/tree/d7b54f35f2b73673e173a33a7d4aa4d4162bed30).
+
+`upstream-source-9.10.0.zip` contains the complete, unmodified corresponding source and build
+files. File-level copyright and license notices remain intact. The root
+upstream license is LGPL 2.1. Slate's sources JAR includes this directory and
+the integration builder; binary JARs include the licenses and notices.
+
+`tools/backend/BackendBuilder.java` packages the official Minecraft-specific
+release binary, verifies its SHA-256 checksum, and relocates its namespace,
+resources and mod ID. The backend uses `config/slate_backend` and its own data
+directory. It retains the original pricing services, profile storage and loot
+logic. Original feature classes are checked against mechanically relocated
+input bytes. Four framework classes receive integration hooks: LoadedModules,
+EventListeners.Listener, SkyHanniTracker and ConfigManager.
+
+The allowlist is `src/main/resources/skyhanni-features.json`. The build verifies
+every selected module and config toggle against the pinned binary.
+`slate-backend-audit.json` in the nested backend records its input checksum
+and included/excluded registry. The original updater is excluded; Slate
+releases provide backend updates.
+
+## Rebuilding
+
+Use Java 25 and `tools/build-supported.ps1`. `prepareSkyHanniBackend` downloads
+the pinned official binary if absent from `.gradle/slate-backend-cache`, checks
+its hash and applies the integration. To modify original feature logic, build
+the corresponding source archive for your Minecraft target and update the
+input/checksum in the builder. The nested backend JAR is separately replaceable.
+Slate adds no restriction on debugging modifications to the LGPL component.
+
+## Controls
+
+**Inventory** controls attribute shards, including disabled-shard highlights;
+item/chest values, including chest-hover slot highlights; and Superpairs
+rare-book alerts/highlights. **Render** includes Deployable Display and Flare
+Display. **Slayer** includes Slayer Items on Ground.
+
+**Trackers -> Profit Trackers -> Manage Trackers** contains all 24 original
+money/drop trackers: Corpse, Crop Fever, Crystal Nucleus, Dark Monolith, Diana,
+Draconic Sacrifice, Dragon, Ender Node, Experiments, Fishing, Foraging, Fossil
+Excavation, Frozen Treasure, Ghost, Gifts, Hunting, Inferno Minions, Pests,
+Powder, Rare Crop, Shiny Orbs, Slayer, Timite and Vermin. Pure counters such as
+Sea Creature count and Beach Ball count are outside this profit-tracker list.
+Each tracker has a separate HUD position and scale. Dynamically named Slayer
+displays appear individually in the layout selector after discovery.
+
+Trackers start disabled; enable those you use. Selected utility displays start
+enabled. Unrequested feature toggles are disabled and unrelated feature modules
+are not registered. Disabled selected features skip hot event callbacks while
+repository/configuration/world reset events continue. Shared original services
+remain available for pricing and persistence. Actual FPS improvements require
+in-game profiling and cannot be established by headless checks.
+
+Runtime requirements: Java 25, Fabric Loader >=0.20.1 and Fabric API
+>=0.161.0+26.2 or >=0.168.0+26.3. The backend, Fabric Language Kotlin, Hypixel
+Mod API and original render-chest dependency are nested in Slate.

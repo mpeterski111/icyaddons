@@ -1,5 +1,18 @@
 # Slate
 
+Selected original SkyHanni features are bundled with source credits and licenses.
+Use **Inventory** for attribute shards, inventory/chest highlights, item/chest
+values and experiment alerts; **Render** for deployables and flares; and
+**Slayer** for Slayer Items on Ground. **Trackers -> Profit Trackers** manages
+all 24 original profit/drop trackers, with separate draggable displays and sizes.
+Trackers start disabled so you can enable those you use. Invincibility timers
+and their proc title also have independent position/size controls.
+
+These releases require Fabric Loader **0.20.1+** and Fabric API
+**0.161.0+26.2** / **0.168.0+26.3**. Kotlin and Hypixel Mod API are bundled.
+See [the integration notes](third_party/skyhanni/README.md) for the full feature
+list, source, credits and performance limits.
+
 Client utilities for Hypixel SkyBlock on Minecraft **26.2 and 26.3**, using
 Fabric and Java 25.
 

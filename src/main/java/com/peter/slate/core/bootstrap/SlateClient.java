@@ -65,6 +65,7 @@ public class SlateClient implements ClientModInitializer {
     public void onInitializeClient() {
         LOGGER.info("[slate] Initializing merged mod...");
         ToggleNotifications.register();
+        com.peter.slate.core.backend.BackendHooks.register();
         com.peter.slate.general.chatalerts.CustomChatAlerts.register();
 
         new M4MacroClient().onInitializeClient();

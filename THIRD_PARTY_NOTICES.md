@@ -1,5 +1,13 @@
 # Third-party notices
 
+SkyHanni's original inventory, deployable, Slayer-drop and profit-tracker
+implementations are bundled from release 9.10.0, source revision
+`d7b54f35f2b73673e173a33a7d4aa4d4162bed30` (copyright SkyHanni contributors,
+LGPL 2.1; individual file notices retained). Corresponding source, build files,
+checksums and framework changes are in `third_party/skyhanni` and `tools/backend`.
+Full notice and license are packaged as `third-party/SkyHanni-Inventory.txt`
+and `third-party/SkyHanni-LGPL-2.1.txt`. This is an independent integration.
+
 Simon Says pending-sequence, skip-correction, and interaction behavior follows
 NoammAddons' `SimonSays` (CC0 1.0 Universal), revision
 `3b373571f4dfdca32e6bb389753cfe7065d0f33f`:

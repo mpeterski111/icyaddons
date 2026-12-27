@@ -1,0 +1,92 @@
+package slate.build;
+
+import com.google.gson.*;
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.jar.*;
+
+/** Links class signatures without initializing the mod, Minecraft, native libraries or a window. */
+public final class BackendArchiveChecks {
+    public static void main(String[] args) throws Exception {
+        Path release = Path.of(args[0]), upstream = Path.of(args[1]);
+        Path temporary = Files.createTempDirectory("slate-backend-linkage-");
+        try {
+            List<URL> urls = new ArrayList<>();
+            addJar(release, temporary, urls);
+            Path backend = temporary.resolve("slate-skyhanni-backend.jar");
+            JsonObject audit;
+            try (JarFile jar = new JarFile(backend.toFile())) {
+                audit = json(jar, "slate-backend-audit.json");
+                var dependencies = audit.getAsJsonObject("supportConsumers");
+                for (String helper : List.of("MinionFeatures", "InfernoMinionFeatures"))
+                    if (!dependencies.has("at.hannibal2.skyhanni.features.minion." + helper))
+                        throw new AssertionError("Missing original minion event/fuel dependency: " + helper);
+                if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 39)
+                    throw new AssertionError("Selected original feature verification incomplete");
+                if (jar.getEntry("updater.jar") != null) throw new AssertionError("Unrequested updater packaged");
+                if (jar.stream().anyMatch(e -> e.getName().startsWith("at/hannibal2/skyhanni/") && e.getName().endsWith(".class")))
+                    throw new AssertionError("Unrelocated backend class");
+            }
+            List<URL> originals = new ArrayList<>();
+            originals.add(upstream.toUri().toURL());
+            // Both class loaders share the same runtime dependencies, including the original renderer.
+            originals.addAll(urls.stream().filter(url -> !url.getPath().endsWith("slate-skyhanni-backend.jar") && !url.getPath().equals(release.toUri().getPath())).toList());
+            int linked = 0;
+            try (var modified = new URLClassLoader(urls.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader());
+                 var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
+                for (var element : audit.getAsJsonArray("includedModules")) {
+                    String name = element.getAsString();
+                    Throwable baseline = link(original, name);
+                    Throwable result = link(modified, name.replace("at.hannibal2.skyhanni.", "com.peter.slate.backend.skyhanni."));
+                    if (result != null && baseline == null) throw new AssertionError("Backend linkage regression: " + name, result);
+                    if (result != null && (!result.getClass().equals(baseline.getClass()) || !normalize(result.getMessage()).equals(normalize(baseline.getMessage()))))
+                        throw new AssertionError("Backend differs from upstream linkage: " + name, result);
+                    if (result == null) linked++;
+                }
+            }
+            System.out.println("Nested dependency metadata verified; " + linked + " module signatures linked without class initialization; no upstream linkage regressions.");
+        } finally {
+            try (var files = Files.walk(temporary)) {
+                for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+            }
+        }
+    }
+    private static String normalize(String value) { return String.valueOf(value).replace("com/peter/slate/backend/skyhanni", "at/hannibal2/skyhanni").replace("com.peter.slate.backend.skyhanni", "at.hannibal2.skyhanni"); }
+    private static Throwable link(ClassLoader loader, String name) {
+        try {
+            Class<?> type = Class.forName(name, false, loader);
+            type.getDeclaredMethods(); type.getDeclaredFields(); type.getDeclaredConstructors(); return null;
+        } catch (LinkageError | ReflectiveOperationException error) { return error; }
+    }
+    private static void addJar(Path path, Path directory, List<URL> urls) throws Exception {
+        urls.add(path.toUri().toURL());
+        try (JarFile jar = new JarFile(path.toFile())) {
+            JsonObject metadata = json(jar, "fabric.mod.json");
+            for (String field : List.of("icon", "accessWidener"))
+                if (metadata.has(field) && jar.getEntry(metadata.get(field).getAsString()) == null)
+                    throw new AssertionError("Missing " + field + " in " + path.getFileName());
+            if (metadata.has("mixins")) for (var config : metadata.getAsJsonArray("mixins")) {
+                String file = config.isJsonPrimitive() ? config.getAsString() : config.getAsJsonObject().get("config").getAsString();
+                if (jar.getEntry(file) == null) throw new AssertionError("Missing mixin resource " + file);
+            }
+            if (!metadata.has("jars")) return;
+            for (var element : metadata.getAsJsonArray("jars")) {
+                String name = element.getAsJsonObject().get("file").getAsString();
+                var entry = jar.getJarEntry(name);
+                if (entry == null) throw new AssertionError("Missing nested dependency " + name);
+                Path nested = directory.resolve(Path.of(name).getFileName().toString());
+                try (var stream = jar.getInputStream(entry)) { Files.copy(stream, nested, StandardCopyOption.REPLACE_EXISTING); }
+                addJar(nested, directory, urls);
+            }
+        }
+    }
+    private static JsonObject json(JarFile jar, String entry) throws IOException {
+        var item = jar.getJarEntry(entry);
+        if (item == null) throw new IOException("Missing " + entry + " in " + jar.getName());
+        try (var reader = new InputStreamReader(jar.getInputStream(item), java.nio.charset.StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        }
+    }
+}

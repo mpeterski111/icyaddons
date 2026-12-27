@@ -54,7 +54,7 @@ import java.util.function.Supplier;
 
 final class SlateGuiAdapter implements ClientGuiAdapter {
     private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 5, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {}, {1, 25}, {21}, {11, 23, 24}};
-    private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "Slayer", "Render", "GUI Style", "Cosmetics"};
+    private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "Slayer", "Render", "GUI Style", "Cosmetics", "Inventory", "Trackers"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
@@ -162,7 +162,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
 
     @Override public List<GuiModule> modules() {
         var modules = new ArrayList<GuiModule>();
-        for (int category = 0; category < CATEGORY_NAMES.length; category++) {
+        for (int category = 0; category < CATEGORY_MODULES.length; category++) {
             for (int index : CATEGORY_MODULES[category]) {
                 String name = MODULE_NAMES[index];
                 boolean configurableOnly = index == 21;
@@ -175,6 +175,15 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
                     for (int setting = 0; setting < names.length; setting++) {
                         addSetting(card, index, setting, names[setting]);
                     }
+                }
+                if (index == 13) {
+                    var invincibility = com.peter.slate.dungeons.invincibility.InvincibilityConfig.get();
+                    card.add(new GuiSetting.Number("timer-size", "Timer Size", 0.5, 3, false, "x", () -> invincibility.scale,
+                        value -> { invincibility.scale = (float) value; invincibility.save(); }));
+                    action(card, "Move Timers", () -> MinecraftGuiAccess.setScreen(Minecraft.getInstance(), SlateHudScreen.invincibility(screen, false)));
+                    card.add(new GuiSetting.Number("proc-title-size", "Proc Title Size", 0.5, 8, false, "x", () -> invincibility.titleScale,
+                        value -> { invincibility.titleScale = (float) value; invincibility.save(); }));
+                    action(card, "Move Proc Title", () -> MinecraftGuiAccess.setScreen(Minecraft.getInstance(), SlateHudScreen.invincibility(screen, true)));
                 }
                 modules.add(card);
             }
@@ -269,6 +278,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.slate.slayer.bossspawn.SlayerBossSpawned.minibossModule(screen));
         modules.add(com.peter.slate.general.chatalerts.CustomChatAlerts.module(screen));
         modules.add(com.peter.slate.general.ragtimer.RagTimer.module(screen));
+        modules.addAll(com.peter.slate.core.backend.BackendModules.modules(screen));
         return modules;
     }
 

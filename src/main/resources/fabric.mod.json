@@ -7,7 +7,7 @@
   "description": "Combined QoL mod for Hypixel SkyBlock: M4Macro, HideTooltip, AutoSS, Autoclicker, Block Break Sound, and FastLeap",
   "authors": ["peter"],
   "contact": {},
-  "license": ["MIT", "LicenseRef-Carnage-ModernGUI"],
+  "license": ["MIT", "LicenseRef-Carnage-ModernGUI", "LGPL-2.1-only"],
   "environment": "client",
   "entrypoints": {
     "preLaunch": ["com.peter.slate.core.bootstrap.SlatePreLaunch"],
@@ -22,12 +22,14 @@
     "slate.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.19.5",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
     "minecraft": "${minecraft_dependency}",
     "java": ">=25",
-    "cloth-config": "*"
+    "cloth-config": "*",
+    "slate_backend": "9.10.0"
   },
+  "jars": [{"file": "META-INF/jars/slate-skyhanni-backend.jar"}],
   "suggests": {
     "modmenu": "*"
   }

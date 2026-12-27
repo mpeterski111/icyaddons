@@ -1,0 +1,60 @@
+package com.peter.slate.core.backend;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.LoggerFactory;
+import java.nio.file.*;
+import java.util.*;
+
+/** Slate's controls only. Loot, prices and tracker storage remain owned by the original backend. */
+public final class BackendSettings {
+    public static final class Layout {
+        public int x = 20, y = 40;
+        public float scale = 1;
+        public void normalize() {
+            x = Math.max(0, x); y = Math.max(0, y);
+            scale = Float.isFinite(scale) ? Math.clamp(scale, .5f, 3f) : 1;
+        }
+    }
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final class Holder { private static final BackendSettings INSTANCE = read(path()); }
+    public Map<String, Boolean> enabled = new LinkedHashMap<>();
+    public Map<String, Layout> layouts = new LinkedHashMap<>();
+    public static BackendSettings get() { return Holder.INSTANCE; }
+    private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("slate-skyhanni.json"); }
+    static BackendSettings read(Path file) {
+        BackendSettings settings = null;
+        try { if (Files.isRegularFile(file)) settings = GSON.fromJson(Files.readString(file), BackendSettings.class); }
+        catch (Exception error) { LoggerFactory.getLogger("slate").warn("Could not load backend controls; retaining the original file", error); }
+        if (settings == null) settings = new BackendSettings();
+        if (settings.enabled == null) settings.enabled = new LinkedHashMap<>();
+        settings.enabled.values().removeIf(Objects::isNull);
+        if (settings.layouts == null) settings.layouts = new LinkedHashMap<>();
+        settings.layouts.values().removeIf(Objects::isNull);
+        settings.layouts.values().forEach(Layout::normalize);
+        return settings;
+    }
+    public boolean enabled(BackendCatalog.Feature feature) {
+        return enabled.getOrDefault(feature.id(), !feature.tracker());
+    }
+    public void setEnabled(BackendCatalog.Feature feature, boolean value) {
+        enabled.put(feature.id(), value);
+        BackendHooks.applyControls();
+        save();
+    }
+    public Layout layout(String name) { return layouts.computeIfAbsent(name, ignored -> new Layout()); }
+    public void save() { save(path()); }
+    void save(Path file) {
+        Path temporary = null;
+        try {
+            layouts.values().forEach(Layout::normalize);
+            Files.createDirectories(file.getParent());
+            temporary = Files.createTempFile(file.getParent(), "slate-backend-", ".tmp");
+            Files.writeString(temporary, GSON.toJson(this));
+            try { Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+            catch (AtomicMoveNotSupportedException ignored) { Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING); }
+        } catch (Exception error) { LoggerFactory.getLogger("slate").error("Could not save backend controls", error); }
+        finally { if (temporary != null) try { Files.deleteIfExists(temporary); } catch (java.io.IOException ignored) { } }
+    }
+}
