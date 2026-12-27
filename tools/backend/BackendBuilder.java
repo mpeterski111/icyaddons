@@ -138,6 +138,8 @@ public final class BackendBuilder {
                     custom.addProperty("slate:source", "https://github.com/SkyHanniStudios/SkyHanni/tree/d7b54f35f2b73673e173a33a7d4aa4d4162bed30");
                     metadata.add("custom", custom); bytes = new Gson().toJson(metadata).getBytes(StandardCharsets.UTF_8);
                 } else if (path.endsWith(".json") || path.endsWith(".xml") || path.endsWith(".properties")
+                    || path.endsWith(".vsh") || path.endsWith(".fsh") || path.endsWith(".glsl")
+                    || path.endsWith(".gsh") || path.endsWith(".csh")
                     || path.endsWith(".classtweaker") || path.startsWith("META-INF/services/")) {
                     String text = new String(bytes, StandardCharsets.UTF_8).replace(OLD, NEW).replace(OLD.replace('/', '.'), NEW.replace('/', '.'));
                     if (path.startsWith("assets/")) text = text.replace("skyhanni:", "slate_backend:");

@@ -41,6 +41,7 @@ public final class BackendArchiveChecks {
                 checkServices(upstream, backend, modified);
                 checkPropertyControls(modified);
                 checkConfigTraversal(backend, modified);
+                checkShaderImports(release, backend, modified);
                 for (var element : audit.getAsJsonArray("includedModules")) {
                     String name = element.getAsString();
                     Throwable baseline = link(original, name);
@@ -55,6 +56,89 @@ public final class BackendArchiveChecks {
         } finally {
             try (var files = Files.walk(temporary)) {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+            }
+        }
+    }
+    private static void checkShaderImports(Path release, Path backend, ClassLoader loader) throws Exception {
+        Class<?> identifier = Class.forName("net.minecraft.resources.Identifier", false, loader);
+        var id = identifier.getMethod("fromNamespaceAndPath", String.class, String.class);
+        var namespace = identifier.getMethod("getNamespace");
+        var path = identifier.getMethod("getPath");
+        Class<?> supplier = Class.forName("net.minecraft.server.packs.resources.IoSupplier", false, loader);
+        Class<?> pack = Class.forName("net.minecraft.server.packs.PackResources", false, loader);
+        Class<?> resource = Class.forName("net.minecraft.server.packs.resources.Resource", false, loader);
+        var resourceConstructor = resource.getConstructor(pack, supplier);
+        Map<Object, Object> cache = new HashMap<>();
+        Set<String> missing = new LinkedHashSet<>();
+        Map<Object, Object> resources = new AbstractMap<>() {
+            @Override public Set<Entry<Object, Object>> entrySet() { return cache.entrySet(); }
+            @Override public Object get(Object key) {
+                if (cache.containsKey(key)) return cache.get(key);
+                try {
+                    String name = "assets/" + namespace.invoke(key) + "/" + path.invoke(key);
+                    URL url = loader.getResource(name);
+                    if (url == null) { missing.add(name); return null; }
+                    Object stream = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[]{supplier}, (proxy, method, args) -> switch (method.getName()) {
+                        case "get" -> {
+                            var connection = url.openConnection();
+                            connection.setUseCaches(false);
+                            yield connection.getInputStream();
+                        }
+                        case "toString" -> url.toString();
+                        case "hashCode" -> System.identityHashCode(proxy);
+                        case "equals" -> proxy == args[0];
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+                    Object value = resourceConstructor.newInstance(null, stream);
+                    cache.put(key, value); return value;
+                } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+            }
+        };
+        // The game's actual import resolver is pure resource IO; no shader compilation or graphics context is started.
+        java.lang.reflect.Constructor<?> constructor = null;
+        java.lang.reflect.Method process = null;
+        try {
+            Class<?> imports = Class.forName("net.minecraft.client.renderer.ShaderManager$1", false, loader);
+            constructor = imports.getDeclaredConstructor(identifier, Map.class); constructor.setAccessible(true);
+            process = Class.forName("com.mojang.blaze3d.preprocessor.GlslPreprocessor", false, loader).getMethod("process", String.class);
+        } catch (ClassNotFoundException renderPearl) {
+            // 26.3 uses native shaderc. Validate its include graph without initializing native graphics.
+        }
+        int checked = 0;
+        for (Path file : List.of(release, backend)) try (JarFile jar = new JarFile(file.toFile())) {
+            for (JarEntry entry : Collections.list(jar.entries())) {
+                String name = entry.getName();
+                if (!name.startsWith("assets/") || !name.contains("/shaders/") || !name.matches(".*\\.(vsh|fsh|glsl|gsh|csh)$")) continue;
+                String[] parts = name.split("/", 3);
+                String parent = parts[2].substring(0, parts[2].lastIndexOf('/') + 1);
+                String source;
+                try (var input = jar.getInputStream(entry)) { source = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+                if (constructor != null) {
+                    Object processor = constructor.newInstance(id.invoke(null, parts[1], parent), resources);
+                    try { process.invoke(processor, source); }
+                    catch (java.lang.reflect.InvocationTargetException error) {
+                        throw new AssertionError("Minecraft cannot preprocess " + name + "; missing imports: " + missing, error.getCause());
+                    }
+                } else {
+                    checkIncludeGraph(source, loader, new HashSet<>());
+                }
+                if (source.contains("skyhanni:")) throw new AssertionError("Unrelocated shader reference in " + name);
+                checked++;
+            }
+        }
+        if (checked < 17 || !missing.isEmpty()) throw new AssertionError("Incomplete shader resource checks: " + missing);
+        System.out.println((constructor != null ? "Minecraft's shader preprocessor" : "RenderPearl include graph") + " resolved imports for all " + checked + " packaged shaders without a graphics context.");
+    }
+    private static void checkIncludeGraph(String source, ClassLoader loader, Set<String> seen) throws IOException {
+        var matcher = java.util.regex.Pattern.compile("(?m)^\\s*#(?:include|moj_import)\\s*[<\"]([^>\"]+)[>\"]").matcher(source);
+        while (matcher.find()) {
+            String include = matcher.group(1);
+            String[] id = include.contains(":") ? include.split(":", 2) : new String[]{"minecraft", include};
+            String resource = "assets/" + id[0] + "/shaders/include/" + id[1];
+            if (!seen.add(resource)) continue;
+            try (var stream = loader.getResourceAsStream(resource)) {
+                if (stream == null) throw new AssertionError("Missing shader include: " + resource);
+                checkIncludeGraph(new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), loader, seen);
             }
         }
     }
