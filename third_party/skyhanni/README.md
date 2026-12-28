@@ -13,9 +13,14 @@ release binary, verifies its SHA-256 checksum, and relocates its namespace,
 resources and mod ID. The backend uses `config/slate_backend` and its own data
 directory. It retains the original pricing services, profile storage and loot
 logic. Original feature classes are checked against mechanically relocated
-input bytes. Eight framework/data classes receive integration hooks: LoadedModules,
+input bytes. Nine framework/data classes receive integration hooks: LoadedModules,
 EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent,
-ConfigGuiManager, SlayerApi and ChatUtils. Bundled feature messages use Slate's
+ConfigGuiManager, SlayerApi, ChatUtils and SkyHanniItemTracker. The tracker framework
+also supports early display-only receipts from confirmed local item-pickup packets.
+Original saved data and loot events remain unchanged; later inventory/sack reports
+replace those early display amounts. Receipts expire after 30 seconds and are cleared
+on profile/world changes. No pickup is inferred from an item merely disappearing.
+Bundled feature messages use Slate's
 chat prefix; source credits, licenses and upstream references remain intact.
 SlayerApi preserves the original slayer-area filters
 with the user-requested Stronghold exclusion; the rest is byte-verified against

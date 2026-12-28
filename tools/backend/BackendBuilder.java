@@ -43,7 +43,8 @@ public final class BackendBuilder {
     private record Call(String owner, String name, String descriptor) { }
     private static final Set<String> PATCHED = Set.of(OLD + "/skyhannimodule/LoadedModules", OLD + "/api/event/EventListeners$Listener",
         OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager",
-        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi", OLD + "/utils/ChatUtils");
+        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi", OLD + "/utils/ChatUtils",
+        OLD + "/utils/tracker/SkyHanniItemTracker");
 
     public static void main(String[] args) throws Exception {
         Path project = Path.of(args[0]), output = Path.of(args[2]);
@@ -107,7 +108,8 @@ public final class BackendBuilder {
                     if (PATCHED.contains(originalNode.name)) {
                         if (originalNode.name.endsWith("/LoadedModules")) rewriteRegistry(originalNode, kept);
                         else if (originalNode.name.endsWith("EventListeners$Listener")) gateListener(originalNode);
-                        else if (originalNode.name.endsWith("/SkyHanniTracker")) positionTracker(originalNode);
+                        else if (originalNode.name.endsWith("/SkyHanniTracker")) { positionTracker(originalNode); earlyPickupDisplay(originalNode); }
+                        else if (originalNode.name.endsWith("/SkyHanniItemTracker")) confirmPickupDisplay(originalNode);
                         else if (originalNode.name.endsWith("/ConfigManager")) configHook(originalNode);
                         else if (originalNode.name.endsWith("/CommandRegistrationEvent")) filterConfigCommand(originalNode);
                         else if (originalNode.name.endsWith("/ConfigGuiManager")) redirectConfigMenu(originalNode);
@@ -305,6 +307,31 @@ public final class BackendBuilder {
         code.add(new VarInsnNode(Opcodes.ALOAD, 0)); code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getName", "()Ljava/lang/String;", false));
         code.add(new VarInsnNode(Opcodes.ALOAD, 1)); code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "trackerPosition", "(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;", false));
         code.add(new TypeInsnNode(Opcodes.CHECKCAST, OLD + "/config/core/config/Position")); code.add(new VarInsnNode(Opcodes.ASTORE, 1)); method.instructions.insert(code);
+    }
+    private static void earlyPickupDisplay(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(m -> m.name.equals("getDisplay") && m.desc.equals("()Ljava/util/List;")).findFirst().orElseThrow();
+        int hooks = 0;
+        for (var instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode call) || !call.owner.equals("kotlin/jvm/functions/Function1") || !call.name.equals("invoke")) continue;
+            InsnList code = new InsnList(); code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/peter/slate/core/backend/FastSlayerDrops", "displayData", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false));
+            method.instructions.insertBefore(call, code); hooks++;
+        }
+        if (hooks != 1) throw new IllegalStateException("Original tracker display callback changed");
+        MethodNode reset = node.methods.stream().filter(m -> m.name.equals("reset")
+            && m.desc.equals("(L" + OLD + "/utils/tracker/SkyHanniTracker$DisplayMode;Ljava/lang/String;)V")).findFirst().orElseThrow();
+        InsnList clear = new InsnList(); clear.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        clear.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/peter/slate/core/backend/FastSlayerDrops", "trackerReset", "(Ljava/lang/Object;)V", false));
+        reset.instructions.insert(clear);
+    }
+    private static void confirmPickupDisplay(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(m -> m.name.startsWith("addItem-") && m.desc.equals("(Ljava/lang/String;IZZ)V")).findFirst().orElseThrow();
+        for (var instruction : method.instructions.toArray()) if (instruction.getOpcode() == Opcodes.RETURN) {
+            InsnList code = new InsnList(); code.add(new VarInsnNode(Opcodes.ALOAD, 0)); code.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            code.add(new VarInsnNode(Opcodes.ILOAD, 2)); code.add(new VarInsnNode(Opcodes.ILOAD, 3));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/peter/slate/core/backend/FastSlayerDrops", "confirmed", "(Ljava/lang/Object;Ljava/lang/String;IZ)V", false));
+            method.instructions.insertBefore(instruction, code);
+        }
     }
     private static void configHook(ClassNode node) {
         MethodNode method = node.methods.stream().filter(value -> value.name.equals("firstLoad") && value.desc.equals("()V")).findFirst().orElseThrow();

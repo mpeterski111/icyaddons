@@ -56,6 +56,7 @@ public final class BackendArchiveChecks {
                     throw new AssertionError("Unrelocated backend class");
                 checkBackendMenus(jar);
                 checkChatPrefixes(jar);
+                checkPickupHooks(jar);
             }
             List<URL> originals = new ArrayList<>();
             originals.add(upstream.toUri().toURL());
@@ -66,6 +67,7 @@ public final class BackendArchiveChecks {
                  var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
                 checkServices(upstream, backend, modified);
                 checkPropertyControls(modified);
+                checkPickupPreview(modified);
                 checkConfigTraversal(backend, modified);
                 checkShaderImports(release, backend, modified);
                 for (var element : audit.getAsJsonArray("includedModules")) {
@@ -84,6 +86,51 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    private static void checkPickupHooks(JarFile jar) throws IOException {
+        for (var expected : Map.of("SkyHanniTracker", "displayData", "SkyHanniItemTracker", "confirmed").entrySet()) {
+            var node = new org.objectweb.asm.tree.ClassNode();
+            try (var input = jar.getInputStream(jar.getJarEntry("com/peter/slate/backend/skyhanni/utils/tracker/" + expected.getKey() + ".class"))) {
+                new ClassReader(input).accept(node, 0);
+            }
+            long count = node.methods.stream().flatMap(m -> Arrays.stream(m.instructions.toArray()))
+                .filter(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode call
+                    && call.owner.equals("com/peter/slate/core/backend/FastSlayerDrops") && call.name.equals(expected.getValue())).count();
+            if (count != 1) throw new AssertionError("Missing/duplicate early-pickup integration in " + expected.getKey());
+            if (expected.getKey().equals("SkyHanniTracker") && node.methods.stream().flatMap(m -> Arrays.stream(m.instructions.toArray()))
+                .noneMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode call
+                    && call.owner.equals("com/peter/slate/core/backend/FastSlayerDrops") && call.name.equals("trackerReset")))
+                throw new AssertionError("Tracker reset can leave stale pickup previews");
+        }
+    }
+    private static void checkPickupPreview(ClassLoader loader) throws Exception {
+        Class<?> dataType = Class.forName("com.peter.slate.backend.skyhanni.features.slayer.SlayerProfitTracker$Data", true, loader);
+        Object data = dataType.getConstructor().newInstance();
+        var add = Arrays.stream(dataType.getMethods()).filter(m -> m.getName().startsWith("addItem-")
+            && Arrays.equals(m.getParameterTypes(), new Class<?>[]{String.class, int.class, boolean.class})).findFirst().orElseThrow();
+        add.invoke(data, "DERELICT_ASHE", 10, false);
+        dataType.getMethod("setSlayerSpawnCost", long.class).invoke(data, -100L);
+        dataType.getMethod("setSlayerCompletedCount", long.class).invoke(data, 3L);
+        var items = dataType.getMethod("getItems");
+        var originalItems = (Map<?, ?>) items.invoke(data);
+        Object originalItem = originalItems.values().iterator().next();
+        originalItem.getClass().getMethod("setHidden", boolean.class).invoke(originalItem, true);
+        var preview = Class.forName("com.peter.slate.core.backend.FastSlayerDrops").getDeclaredMethod("previewData", Object.class, Map.class);
+        preview.setAccessible(true);
+        Object displayed = preview.invoke(null, data, Map.of("DERELICT_ASHE", 7, "BLAZE_ASHES", 2));
+        var displayItems = (Map<?, ?>) items.invoke(displayed);
+        if (displayItems == originalItems || displayItems.size() != 2 || originalItems.size() != 1)
+            throw new AssertionError("Early display mutated saved tracker items");
+        Object displayItem = displayItems.get(originalItems.keySet().iterator().next());
+        var amount = originalItem.getClass().getMethod("getTotalAmount");
+        if (displayItem == originalItem || (long) amount.invoke(displayItem) != 17 || (long) amount.invoke(originalItem) != 10
+            || !(boolean) displayItem.getClass().getMethod("getHidden").invoke(displayItem)
+            || (long) dataType.getMethod("getSlayerSpawnCost").invoke(displayed) != -100
+            || (long) dataType.getMethod("getSlayerCompletedCount").invoke(displayed) != 3)
+            throw new AssertionError("Early display lost real quantities, hidden flags, quest costs or boss count");
+        displayItem.getClass().getMethod("setTotalAmount", long.class).invoke(displayItem, 999L);
+        if ((long) amount.invoke(originalItem) != 10) throw new AssertionError("Preview shares mutable loot with saved data");
+        System.out.println("Original slayer display receives isolated early quantities; persisted loot, hidden flags, boss count and costs are preserved.");
     }
     private static void checkChatPrefixes(JarFile jar) throws IOException {
         var type = new org.objectweb.asm.tree.ClassNode();

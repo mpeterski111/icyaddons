@@ -297,6 +297,7 @@ public final class BackendHooks {
         if (changed) BackendSettings.get().save();
     }
     public static void register() {
+        FastSlayerDrops.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> BackendSettings.get().save());
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             var screen = com.peter.slate.core.compat.MinecraftGuiAccess.screen(minecraft);

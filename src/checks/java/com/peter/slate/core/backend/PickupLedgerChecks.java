@@ -1,0 +1,42 @@
+package com.peter.slate.core.backend;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+public final class PickupLedgerChecks {
+    public static void main(String[] args) {
+        var clock = new AtomicLong(); var ledger = new PickupLedger(clock::get);
+        Object blaze = new Object(), spider = new Object();
+        check(ledger.pickup(blaze, "DERELICT_ASHE", 149), "confirmed pickup appears early");
+        check(amount(ledger, blaze, "DERELICT_ASHE") == 149, "exact pickup amount");
+        clock.set(5_000_000_000L);
+        ledger.confirm(blaze, "DERELICT_ASHE", 149, false);
+        check(amount(ledger, blaze, "DERELICT_ASHE") == 0, "later sack total replaces early amount rather than adding it twice");
+        ledger.pickup(blaze, "DERELICT_ASHE", 100); ledger.pickup(blaze, "DERELICT_ASHE", 50);
+        ledger.confirm(blaze, "DERELICT_ASHE", 120, false);
+        check(amount(ledger, blaze, "DERELICT_ASHE") == 30, "partial and merged reports reconcile by quantity");
+        ledger.confirm(blaze, "DERELICT_ASHE", 30, false);
+        check(amount(ledger, blaze, "DERELICT_ASHE") == 0, "split report consumes remainder");
+        ledger.confirm(blaze, "KELVIN_INVERTER", 1, false);
+        check(!ledger.pickup(blaze, "KELVIN_INVERTER", 1), "inventory report before pickup packet is not shown twice");
+        ledger.pickup(spider, "TARANTULA_WEB", 64);
+        ledger.confirm(blaze, "TARANTULA_WEB", 64, false);
+        check(amount(ledger, spider, "TARANTULA_WEB") == 64, "tiers and tracker instances stay separate");
+        ledger.confirm(spider, "TARANTULA_WEB", -10, true);
+        check(amount(ledger, spider, "TARANTULA_WEB") == 0, "manual correction clears early preview");
+        ledger.pickup(blaze, "DERELICT_ASHE", 10);
+        clock.addAndGet(30_000_000_000L);
+        check(ledger.expire().contains(blaze) && amount(ledger, blaze, "DERELICT_ASHE") == 0, "missing report expires display receipt without writing guessed totals");
+        ledger.confirm(blaze, "DERELICT_ASHE", 10, false);
+        check(amount(ledger, blaze, "DERELICT_ASHE") == 0, "very late authoritative report cannot double saved data");
+        ledger.pickup(blaze, "WOLF_TOOTH", 20); ledger.clear();
+        check(ledger.snapshot(blaze).isEmpty(), "world/profile changes clear previews");
+        check(!ledger.pickup(blaze, "WOLF_TOOTH", -1) && !ledger.pickup(blaze, "WOLF_TOOTH", 0), "invalid pickup quantities ignored");
+        clock.addAndGet(3_000_000_000L);
+        check(ledger.pickup(blaze, "DERELICT_ASHE", 10), "old inventory confirmation cannot hide a new pickup indefinitely");
+        ledger.pickup(spider, "TARANTULA_WEB", 10); ledger.clear(blaze);
+        check(ledger.snapshot(blaze).isEmpty() && amount(ledger, spider, "TARANTULA_WEB") == 10, "reset clears only its tracker previews");
+        System.out.println("Early pickup quantity, reverse packet order, split/batched reports, edits, expiry and reset checks passed.");
+    }
+    private static int amount(PickupLedger ledger, Object tracker, String item) { return ledger.snapshot(tracker).getOrDefault(item, 0); }
+    private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+}

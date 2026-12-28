@@ -11,6 +11,10 @@ loot data from the original backend; its tiers use the same slayer layout.
 Slayer trackers appear and collect drops only in their original slayer areas,
 not across the entire island.
 Stronghold is excluded; Inferno tracking remains enabled in Smoldering Tomb and The Wasteland.
+Confirmed local slayer pickups appear in the profit display before batched sack
+reports arrive. The original backend still owns saved totals; early display
+amounts merge with its inventory/sack updates. Drops without an earlier pickup
+packet use the original reporting path.
 All added HUDs are in `/slate hud`, including deployables, flares, both attribute
 displays, item/chest values, the experiment display and every profit tracker.
 Choose a display in the preview selector, drag to move, scroll to resize, and
