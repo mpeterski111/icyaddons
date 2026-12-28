@@ -15,6 +15,7 @@ def checkClasses = [
 	checkWarpCooldown: 'com.peter.slate.dungeons.warpcooldown.WarpCooldownChecks',
 	checkStarMobs: 'com.peter.slate.dungeons.starmob.StarMobChecks',
 	checkChatCursor: 'com.peter.slate.general.chat.ChatCursorChecks',
+	checkWitherImpact: 'com.peter.slate.general.witherimpact.WitherImpactChecks',
 	checkRoomHighlights: 'com.peter.slate.dungeons.highlight.RoomHighlightChecks',
 	checkEtherwarpFix: 'com.peter.slate.dungeons.etherwarpfix.EtherwarpFixChecks',
 	checkMixinTargets: 'com.peter.slate.MixinTargetChecks',

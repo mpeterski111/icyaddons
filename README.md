@@ -31,6 +31,12 @@ Fabric and Java 25.
 - `/slate macros` edits chat macros and their bindings.
 - `/pu` and `/pa` remain shortcuts for existing bindings.
 
+**General -> Wither Impact Display** shows the healing cooldown after a confirmed
+shield activation, then **Ready**. Move it in `/slate hud`; size, colors, label,
+milliseconds and ready visibility are configurable. Teleporting during the
+shield cooldown does not restart the countdown. Detection uses the shield sound
+signature from the credited SkyHanni implementation.
+
 Chat messages use `[slate]`, with white brackets and light blue text (`#55AAFF`).
 Each module keeps its existing settings and behavior.
 

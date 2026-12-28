@@ -34,6 +34,7 @@ public abstract class DungeonTimingPacketMixin {
             DragonTimers.onGamePacket(client, packet);
             com.peter.slate.slayer.sven.SvenHelper.onGamePacket(client, packet);
             com.peter.slate.general.ragtimer.RagTimer.onGamePacket(client, packet);
+            com.peter.slate.general.witherimpact.WitherImpactDisplay.onGamePacket(client, packet);
         }
         if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()) {
             String message = chat.content().getString();

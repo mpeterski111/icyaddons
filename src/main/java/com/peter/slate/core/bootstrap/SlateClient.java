@@ -87,6 +87,7 @@ public class SlateClient implements ClientModInitializer {
         Freelook.register();
         com.peter.slate.general.fullbright.Fullbright.register();
         com.peter.slate.general.ragtimer.RagTimer.register();
+        com.peter.slate.general.witherimpact.WitherImpactDisplay.register();
         InvincibilityTimers.register();
         RelicPickup.register();
         RelicTimer.register();

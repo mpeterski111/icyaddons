@@ -37,6 +37,7 @@ public abstract class AutoclickerHudMixin {
         com.peter.slate.dungeons.warpcooldown.WarpCooldown.render(graphics, minecraft);
         com.peter.slate.general.chatalerts.CustomChatAlerts.render(graphics, minecraft);
         com.peter.slate.general.ragtimer.RagTimer.render(graphics, minecraft);
+        com.peter.slate.general.witherimpact.WitherImpactDisplay.render(graphics, minecraft);
         com.peter.slate.slayer.bossspawn.SlayerBossSpawned.render(graphics, minecraft);
         com.peter.slate.slayer.shuriken.ShurikenAlert.render(graphics, minecraft);
         CpsCounterConfig config = CpsCounterConfig.get();
