@@ -20,6 +20,13 @@ public final class BackendChecks {
         for (String command : List.of("sh", "skyhanni", "slate_backend"))
             check(!BackendHooks.allowBackendCommand(command), "full backend menu command removed: " + command);
         check(BackendHooks.allowBackendCommand("shresetslayerprofits"), "tracker reset command retained");
+        var prefix = BackendHooks.chatPrefix(null);
+        check(prefix.getString().equals("[slate] "), "bundled features use Slate prefix");
+        check(prefix.getStyle().getColor().getValue() == 0xFFFF55, "original default message-body color retained");
+        check(BackendHooks.chatPrefix(0x123456).getStyle().getColor().getValue() == 0x123456, "custom body color retained");
+        var body = net.minecraft.network.chat.Component.literal("SOS Flare expires in: 2s");
+        prefix.append(body);
+        check(prefix.getString().equals("[slate] SOS Flare expires in: 2s") && prefix.getSiblings().contains(body), "message body component preserved");
         check(!BackendHooks.slayerAreaAllowed(true, "Stronghold"), "Stronghold cannot activate slayer tracking");
         for (String area : List.of("Smoldering Tomb", "The Wasteland", "Burning Desert", "Soul Cave", "Void Sepulture")) {
             check(BackendHooks.slayerAreaAllowed(true, area), "other original allowed areas preserved: " + area);

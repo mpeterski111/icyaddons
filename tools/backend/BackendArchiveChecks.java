@@ -55,6 +55,7 @@ public final class BackendArchiveChecks {
                 if (jar.stream().anyMatch(e -> e.getName().startsWith("at/hannibal2/skyhanni/") && e.getName().endsWith(".class")))
                     throw new AssertionError("Unrelocated backend class");
                 checkBackendMenus(jar);
+                checkChatPrefixes(jar);
             }
             List<URL> originals = new ArrayList<>();
             originals.add(upstream.toUri().toURL());
@@ -83,6 +84,24 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    private static void checkChatPrefixes(JarFile jar) throws IOException {
+        var type = new org.objectweb.asm.tree.ClassNode();
+        try (var input = jar.getInputStream(jar.getJarEntry("com/peter/slate/backend/skyhanni/utils/ChatUtils.class"))) {
+            new ClassReader(input).accept(type, 0);
+        }
+        var prefix = type.methods.stream().filter(m -> m.name.equals("getFormattedChatPrefix")).findFirst().orElseThrow();
+        if (prefix.instructions.size() != 3 || !(prefix.instructions.get(1) instanceof org.objectweb.asm.tree.MethodInsnNode call)
+            || !call.owner.equals("com/peter/slate/core/backend/BackendHooks") || !call.name.equals("chatPrefix"))
+            throw new AssertionError("Bundled chat does not use Slate's prefix component");
+        for (JarEntry entry : Collections.list(jar.entries())) {
+            if (!entry.getName().endsWith(".class") && !(entry.getName().startsWith("assets/") && entry.getName().contains("/lang/"))) continue;
+            try (var input = jar.getInputStream(entry)) {
+                if (new String(input.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("[SkyHanni"))
+                    throw new AssertionError("Old feature-message prefix remains in " + entry.getName());
+            }
+        }
+        System.out.println("All bundled feature/debug/error chat prefixes use Slate; original source credits remain packaged.");
     }
     private static void checkBackendMenus(JarFile jar) throws IOException {
         String root = "com/peter/slate/backend/skyhanni/config/";

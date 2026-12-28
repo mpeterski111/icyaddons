@@ -13,9 +13,11 @@ release binary, verifies its SHA-256 checksum, and relocates its namespace,
 resources and mod ID. The backend uses `config/slate_backend` and its own data
 directory. It retains the original pricing services, profile storage and loot
 logic. Original feature classes are checked against mechanically relocated
-input bytes. Seven framework/data classes receive integration hooks: LoadedModules,
+input bytes. Eight framework/data classes receive integration hooks: LoadedModules,
 EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent,
-ConfigGuiManager and SlayerApi. SlayerApi preserves the original slayer-area filters
+ConfigGuiManager, SlayerApi and ChatUtils. Bundled feature messages use Slate's
+chat prefix; source credits, licenses and upstream references remain intact.
+SlayerApi preserves the original slayer-area filters
 with the user-requested Stronghold exclusion; the rest is byte-verified against
 upstream after relocation. The full upstream settings command is removed, and
 incidental attempts to open it return to Slate's settings instead.

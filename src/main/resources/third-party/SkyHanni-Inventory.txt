@@ -17,9 +17,10 @@ per-display layout controls; selected config initialization; removal of
 the standalone updater payload, update module registration and full backend
 settings menu. The original named slayer-area policy is retained with the
 user-requested exclusion of Stronghold.
-Seven framework/data classes have integration hooks: LoadedModules,
+Eight framework/data classes have integration hooks: LoadedModules,
 EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent,
-ConfigGuiManager and SlayerApi. Original feature
+ConfigGuiManager, SlayerApi and ChatUtils. Feature-message prefixes are branded
+as Slate; source credits, licenses and upstream references are retained. Original feature
 classes are compared with mechanically relocated upstream class bytes.
 The packaged slate-backend-audit.json lists included and excluded modules.
 

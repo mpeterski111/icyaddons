@@ -24,6 +24,9 @@ public final class BackendHooks {
     private static Method moveTo, setScale;
     private static boolean wasOriginalScreen;
     private BackendHooks() { }
+    public static net.minecraft.network.chat.MutableComponent chatPrefix(Integer bodyColor) {
+        return com.peter.slate.general.chat.ChatMessages.prefix().withColor(bodyColor == null ? 0xFFFF55 : bodyColor);
+    }
 
     public static boolean allowListener(String listener, Object event) {
         if (!HOT_EVENTS.computeIfAbsent(event.getClass().getName(), BackendHooks::hotEvent)) return true;

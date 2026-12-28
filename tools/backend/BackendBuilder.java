@@ -31,6 +31,7 @@ public final class BackendBuilder {
                 String mapped = text.replace(OLD, NEW).replace(OLD.replace('/', '.'), NEW.replace('/', '.'))
                     .replace("assets/skyhanni/", "assets/slate_backend/")
                     .replace("skyhanni:", "slate_backend:")
+                    .replace("[SkyHanni", "[slate")
                     .replace("mixins.skyhanni.json", "mixins.slate_backend.json")
                     .replace("skyhanni.classtweaker", "slate_backend.classtweaker");
                 return mapped.equals("skyhanni") ? "slate_backend" : mapped;
@@ -42,7 +43,7 @@ public final class BackendBuilder {
     private record Call(String owner, String name, String descriptor) { }
     private static final Set<String> PATCHED = Set.of(OLD + "/skyhannimodule/LoadedModules", OLD + "/api/event/EventListeners$Listener",
         OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager",
-        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi");
+        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi", OLD + "/utils/ChatUtils");
 
     public static void main(String[] args) throws Exception {
         Path project = Path.of(args[0]), output = Path.of(args[2]);
@@ -111,6 +112,7 @@ public final class BackendBuilder {
                         else if (originalNode.name.endsWith("/CommandRegistrationEvent")) filterConfigCommand(originalNode);
                         else if (originalNode.name.endsWith("/ConfigGuiManager")) redirectConfigMenu(originalNode);
                         else if (originalNode.name.endsWith("/SlayerApi")) excludeStronghold(originalNode);
+                        else if (originalNode.name.endsWith("/ChatUtils")) slateChatPrefix(originalNode);
                     }
                     ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                     originalNode.accept(new ClassRemapper(writer, NAMES)); bytes = writer.toByteArray();
@@ -150,6 +152,7 @@ public final class BackendBuilder {
                     || path.endsWith(".classtweaker") || path.startsWith("META-INF/services/")) {
                     String text = new String(bytes, StandardCharsets.UTF_8).replace(OLD, NEW).replace(OLD.replace('/', '.'), NEW.replace('/', '.'));
                     if (path.startsWith("assets/")) text = text.replace("skyhanni:", "slate_backend:");
+                    if (path.startsWith("assets/") && path.contains("/lang/")) text = text.replace("[SkyHanni", "[slate");
                     bytes = text.getBytes(StandardCharsets.UTF_8);
                 }
                 if (!written.add(renamed)) throw new IOException("Duplicate output entry " + renamed);
@@ -316,6 +319,15 @@ public final class BackendBuilder {
         code.add(new JumpInsnNode(Opcodes.IFNE, next)); code.add(new InsnNode(Opcodes.RETURN));
         code.add(next); code.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
         method.instructions.insert(code);
+    }
+    private static void slateChatPrefix(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(m -> m.name.equals("getFormattedChatPrefix")).findFirst().orElseThrow();
+        method.instructions.clear(); method.tryCatchBlocks.clear();
+        if (method.localVariables != null) method.localVariables.clear();
+        method.visibleLocalVariableAnnotations = null; method.invisibleLocalVariableAnnotations = null;
+        method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "chatPrefix", "(Ljava/lang/Integer;)Lnet/minecraft/network/chat/MutableComponent;", false));
+        method.instructions.add(new InsnNode(Opcodes.ARETURN));
     }
     static void excludeStronghold(ClassNode node) {
         MethodNode method = node.methods.stream().filter(m -> m.name.equals("updateArea")).findFirst().orElseThrow();
