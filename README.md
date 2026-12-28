@@ -10,6 +10,7 @@ Vampire toggles and layouts in that menu. Each slayer keeps its tier-specific
 loot data from the original backend; its tiers use the same slayer layout.
 Slayer trackers appear and collect drops only in their original slayer areas,
 not across the entire island.
+Stronghold is excluded; Inferno tracking remains enabled in Smoldering Tomb and The Wasteland.
 All added HUDs are in `/slate hud`, including deployables, flares, both attribute
 displays, item/chest values, the experiment display and every profit tracker.
 Choose a display in the preview selector, drag to move, scroll to resize, and

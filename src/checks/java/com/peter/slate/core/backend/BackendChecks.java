@@ -20,6 +20,12 @@ public final class BackendChecks {
         for (String command : List.of("sh", "skyhanni", "slate_backend"))
             check(!BackendHooks.allowBackendCommand(command), "full backend menu command removed: " + command);
         check(BackendHooks.allowBackendCommand("shresetslayerprofits"), "tracker reset command retained");
+        check(!BackendHooks.slayerAreaAllowed(true, "Stronghold"), "Stronghold cannot activate slayer tracking");
+        for (String area : List.of("Smoldering Tomb", "The Wasteland", "Burning Desert", "Soul Cave", "Void Sepulture")) {
+            check(BackendHooks.slayerAreaAllowed(true, area), "other original allowed areas preserved: " + area);
+            check(!BackendHooks.slayerAreaAllowed(false, area), "area exclusion cannot enable an originally rejected slayer");
+        }
+        check(!BackendHooks.slayerAreaAllowed(false, null), "unknown area cannot enable tracking");
         check(SlayerTracker.values().length == 6, "all six original slayer families exposed");
         for (var slayer : SlayerTracker.values()) {
             check(BackendHooks.layoutKey(slayer.displayName()).equals(slayer.displayName()), "stable slayer layout key");

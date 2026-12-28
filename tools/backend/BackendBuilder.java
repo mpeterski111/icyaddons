@@ -42,7 +42,7 @@ public final class BackendBuilder {
     private record Call(String owner, String name, String descriptor) { }
     private static final Set<String> PATCHED = Set.of(OLD + "/skyhannimodule/LoadedModules", OLD + "/api/event/EventListeners$Listener",
         OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager",
-        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager");
+        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi");
 
     public static void main(String[] args) throws Exception {
         Path project = Path.of(args[0]), output = Path.of(args[2]);
@@ -110,6 +110,7 @@ public final class BackendBuilder {
                         else if (originalNode.name.endsWith("/ConfigManager")) configHook(originalNode);
                         else if (originalNode.name.endsWith("/CommandRegistrationEvent")) filterConfigCommand(originalNode);
                         else if (originalNode.name.endsWith("/ConfigGuiManager")) redirectConfigMenu(originalNode);
+                        else if (originalNode.name.endsWith("/SlayerApi")) excludeStronghold(originalNode);
                     }
                     ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                     originalNode.accept(new ClassRemapper(writer, NAMES)); bytes = writer.toByteArray();
@@ -120,7 +121,9 @@ public final class BackendBuilder {
                     }
                     if (selected.contains(originalNode.name) || originalNode.name.equals(OLD + "/data/slayer/SlayerApi")) {
                         ClassWriter expectedWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-                        node(entry.getValue()).accept(new ClassRemapper(expectedWriter, NAMES));
+                        ClassNode expected = node(entry.getValue());
+                        if (expected.name.equals(OLD + "/data/slayer/SlayerApi")) excludeStronghold(expected);
+                        expected.accept(new ClassRemapper(expectedWriter, NAMES));
                         if (!Arrays.equals(bytes, expectedWriter.toByteArray())) throw new IOException("Feature logic was modified: " + path);
                         if (selected.contains(originalNode.name)) verified++;
                     }
@@ -313,6 +316,19 @@ public final class BackendBuilder {
         code.add(new JumpInsnNode(Opcodes.IFNE, next)); code.add(new InsnNode(Opcodes.RETURN));
         code.add(next); code.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
         method.instructions.insert(code);
+    }
+    static void excludeStronghold(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(m -> m.name.equals("updateArea")).findFirst().orElseThrow();
+        for (var instruction : method.instructions.toArray()) if (instruction.getOpcode() == Opcodes.RETURN) {
+            InsnList code = new InsnList();
+            code.add(new FieldInsnNode(Opcodes.GETSTATIC, node.name, "isInCorrectArea", "Z"));
+            String skyblock = OLD + "/utils/SkyBlockUtils";
+            code.add(new FieldInsnNode(Opcodes.GETSTATIC, skyblock, "INSTANCE", "L" + skyblock + ";"));
+            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, skyblock, "getGraphArea", "()Ljava/lang/String;", false));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "slayerAreaAllowed", "(ZLjava/lang/String;)Z", false));
+            code.add(new FieldInsnNode(Opcodes.PUTSTATIC, node.name, "isInCorrectArea", "Z"));
+            method.instructions.insertBefore(instruction, code);
+        }
     }
     private static void redirectConfigMenu(ClassNode node) {
         MethodNode method = node.methods.stream().filter(value -> value.name.equals("openConfigGui")).findFirst().orElseThrow();

@@ -140,6 +140,9 @@ public final class BackendHooks {
             } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot apply slayer drop threshold", error); }
         }
     }
+    public static boolean slayerAreaAllowed(boolean original, String area) {
+        return original && !"Stronghold".equals(area);
+    }
     public static int slayerGroundMinimumPrice() {
         if (BackendSettings.get().slayerGroundMinimumPrice != null) return BackendSettings.get().slayerGroundMinimumPrice;
         if (config == null) return 50_000;
