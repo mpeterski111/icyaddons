@@ -21,7 +21,6 @@ public final class BackendSettings {
     private static final class Holder { private static final BackendSettings INSTANCE = read(path()); }
     public Map<String, Boolean> enabled = new LinkedHashMap<>();
     public Map<String, Layout> layouts = new LinkedHashMap<>();
-    public boolean slayerQuestIsland = true;
     public Integer slayerGroundMinimumPrice;
     public static BackendSettings get() { return Holder.INSTANCE; }
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("slate-skyhanni.json"); }

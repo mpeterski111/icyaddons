@@ -42,7 +42,7 @@ public final class BackendBuilder {
     private record Call(String owner, String name, String descriptor) { }
     private static final Set<String> PATCHED = Set.of(OLD + "/skyhannimodule/LoadedModules", OLD + "/api/event/EventListeners$Listener",
         OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager",
-        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi");
+        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager");
 
     public static void main(String[] args) throws Exception {
         Path project = Path.of(args[0]), output = Path.of(args[2]);
@@ -110,7 +110,6 @@ public final class BackendBuilder {
                         else if (originalNode.name.endsWith("/ConfigManager")) configHook(originalNode);
                         else if (originalNode.name.endsWith("/CommandRegistrationEvent")) filterConfigCommand(originalNode);
                         else if (originalNode.name.endsWith("/ConfigGuiManager")) redirectConfigMenu(originalNode);
-                        else if (originalNode.name.endsWith("/SlayerApi")) extendSlayerArea(originalNode);
                     }
                     ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                     originalNode.accept(new ClassRemapper(writer, NAMES)); bytes = writer.toByteArray();
@@ -119,11 +118,11 @@ public final class BackendBuilder {
                         for (MethodNode method : patched.methods) if ((method.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) == 0)
                             new Analyzer<>(new BasicVerifier()).analyze(patched.name, method);
                     }
-                    if (selected.contains(originalNode.name)) {
+                    if (selected.contains(originalNode.name) || originalNode.name.equals(OLD + "/data/slayer/SlayerApi")) {
                         ClassWriter expectedWriter = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                         node(entry.getValue()).accept(new ClassRemapper(expectedWriter, NAMES));
                         if (!Arrays.equals(bytes, expectedWriter.toByteArray())) throw new IOException("Feature logic was modified: " + path);
-                        verified++;
+                        if (selected.contains(originalNode.name)) verified++;
                     }
                 } else if (path.equals("fabric.mod.json")) {
                     JsonObject metadata = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -322,21 +321,6 @@ public final class BackendBuilder {
         method.visibleLocalVariableAnnotations = null; method.invisibleLocalVariableAnnotations = null;
         method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "openSlateSettings", "()V", false));
         method.instructions.add(new InsnNode(Opcodes.RETURN));
-    }
-    private static void extendSlayerArea(ClassNode node) {
-        MethodNode method = node.methods.stream().filter(value -> value.name.equals("updateArea")).findFirst().orElseThrow();
-        for (var instruction : method.instructions.toArray()) if (instruction.getOpcode() == Opcodes.RETURN) {
-            InsnList code = new InsnList();
-            code.add(new FieldInsnNode(Opcodes.GETSTATIC, node.name, "isInCorrectArea", "Z"));
-            code.add(new VarInsnNode(Opcodes.ALOAD, 0));
-            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getActiveType", "()L" + OLD + "/features/slayer/SlayerType;", false));
-            String location = OLD + "/api/hypixelapi/HypixelLocationApi";
-            code.add(new FieldInsnNode(Opcodes.GETSTATIC, location, "INSTANCE", "L" + location + ";"));
-            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, location, "getIsland", "()L" + OLD + "/data/IslandType;", false));
-            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "slayerAreaAllowed", "(ZLjava/lang/Object;Ljava/lang/Object;)Z", false));
-            code.add(new FieldInsnNode(Opcodes.PUTSTATIC, node.name, "isInCorrectArea", "Z"));
-            method.instructions.insertBefore(instruction, code);
-        }
     }
     private static void write(JarOutputStream jar, String path, byte[] bytes) throws IOException { JarEntry entry = new JarEntry(path); entry.setTime(0); jar.putNextEntry(entry); jar.write(bytes); jar.closeEntry(); }
     private static void download(String url, Path path) throws Exception {

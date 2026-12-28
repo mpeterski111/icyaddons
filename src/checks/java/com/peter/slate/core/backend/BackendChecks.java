@@ -20,15 +20,6 @@ public final class BackendChecks {
         for (String command : List.of("sh", "skyhanni", "slate_backend"))
             check(!BackendHooks.allowBackendCommand(command), "full backend menu command removed: " + command);
         check(BackendHooks.allowBackendCommand("shresetslayerprofits"), "tracker reset command retained");
-        for (String[] pair : List.of(new String[]{"REVENANT", "HUB"}, new String[]{"TARANTULA", "SPIDER_DEN"},
-                new String[]{"TARANTULA", "CRIMSON_ISLE"}, new String[]{"SVEN", "THE_PARK"}, new String[]{"SVEN", "GALATEA"},
-                new String[]{"SVEN", "HUB"}, new String[]{"VOID", "THE_END"}, new String[]{"INFERNO", "CRIMSON_ISLE"}, new String[]{"VAMPIRE", "THE_RIFT"})) {
-            check(BackendHooks.slayerAreaAllowed(false, true, pair[0], pair[1]), "quest island supports " + pair[0]);
-            check(!BackendHooks.slayerAreaAllowed(false, false, pair[0], pair[1]), "original named-area mode retained");
-            check(!BackendHooks.slayerAreaAllowed(false, true, pair[0], "DUNGEON"), "slayers do not track on unrelated islands");
-        }
-        check(!BackendHooks.slayerAreaAllowed(false, true, "", "CRIMSON_ISLE"), "no active slayer cannot enable drop tracking");
-        check(BackendHooks.slayerAreaAllowed(true, false, "", ""), "original allowed areas remain supported");
         check(SlayerTracker.values().length == 6, "all six original slayer families exposed");
         for (var slayer : SlayerTracker.values()) {
             check(BackendHooks.layoutKey(slayer.displayName()).equals(slayer.displayName()), "stable slayer layout key");
@@ -57,7 +48,7 @@ public final class BackendChecks {
             settings.slayerGroundMinimumPrice = 0;
             settings.save(file);
             var loaded = BackendSettings.read(file);
-            check(loaded.slayerQuestIsland && loaded.slayerGroundMinimumPrice == 0, "quest area mode and cheap-drop threshold persist");
+            check(loaded.slayerGroundMinimumPrice == 0, "cheap-drop threshold persists");
             check(loaded.layout(SlayerTracker.SVEN.displayName()).x == 145 && loaded.layout(SlayerTracker.SVEN.displayName()).scale == 1.75f, "position and scale persist");
             check(loaded.layout(SlayerTracker.REVENANT.displayName()).x == 33, "layouts independent");
             check(loaded.layout("Deployable Display").x == 75 && loaded.layout("Deployable Display").scale == 1.4f, "deployable position and size persist");
@@ -71,6 +62,11 @@ public final class BackendChecks {
             check(second.scale == 1 && second.x == 0, "invalid layout sanitized");
             Files.writeString(file, "{\"enabled\":null,\"layouts\":{\"bad\":null}}");
             check(!BackendSettings.read(file).layouts.containsKey("bad"), "null entries repaired");
+            Files.writeString(file, "{\"slayerQuestIsland\":true,\"slayerGroundMinimumPrice\":0,\"enabled\":{\"inferno-profit-tracker\":true}}");
+            var legacyIsland = BackendSettings.read(file);
+            check(legacyIsland.slayerEnabled(SlayerTracker.INFERNO), "old island-mode config keeps tracker toggle");
+            legacyIsland.save(file);
+            check(!Files.readString(file).contains("slayerQuestIsland"), "old island-wide override removed on save");
             Files.writeString(file, "{\"enabled\":{\"slayer-profit-tracker\":true},\"layouts\":{\"Slayer Profit Tracker\":{\"x\":60,\"y\":70,\"scale\":1.2},\"Sven Packmaster V Profit Tracker\":{\"x\":180,\"y\":90,\"scale\":2}}}");
             var migrated = BackendSettings.read(file);
             for (var type : SlayerTracker.values()) check(migrated.slayerEnabled(type), "old shared toggle migrated: " + type);

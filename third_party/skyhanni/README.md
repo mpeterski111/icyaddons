@@ -13,9 +13,10 @@ release binary, verifies its SHA-256 checksum, and relocates its namespace,
 resources and mod ID. The backend uses `config/slate_backend` and its own data
 directory. It retains the original pricing services, profile storage and loot
 logic. Original feature classes are checked against mechanically relocated
-input bytes. Seven framework/data classes receive integration hooks: LoadedModules,
+input bytes. Six framework classes receive integration hooks: LoadedModules,
 EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent,
-ConfigGuiManager and SlayerApi. The full upstream settings command is removed, and
+and ConfigGuiManager. SlayerApi is also verified unchanged apart from namespace
+relocation, preserving the original slayer-area filters. The full upstream settings command is removed, and
 incidental attempts to open it return to Slate's settings instead.
 
 The allowlist is `src/main/resources/skyhanni-features.json`. The build verifies
@@ -51,9 +52,9 @@ controls (Revenant, Tarantula, Sven, Voidgloom, Inferno and Vampire), all availa
 before discovery. Each slayer has its own layout across tiers; the original
 tier-specific loot storage is retained. Existing shared toggles and layouts
 are migrated without discarding the original values.
-The slayer area adapter also accepts an active quest on its matching island,
-including newer subareas. Turn off **Track Anywhere on Quest Island** for the
-original named-area filter. Slayer Items on Ground exposes the original minimum
+Slayer tracking and dropped-item labels use the original named slayer areas,
+rather than the whole island. The 1.18 island-wide override is removed, including
+from saved configurations. Slayer Items on Ground exposes the original minimum
 value filter (50,000 coins by default; set zero to include cheap drops).
 All utility and tracker HUDs are available in `/slate hud` before discovery.
 Deployable Display, Deployable Reminder, Flare Display, Attribute Shard Helper,

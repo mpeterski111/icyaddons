@@ -140,23 +140,6 @@ public final class BackendHooks {
             } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot apply slayer drop threshold", error); }
         }
     }
-    public static boolean slayerAreaAllowed(boolean original, Object slayer, Object island) {
-        return slayerAreaAllowed(original, BackendSettings.get().slayerQuestIsland,
-            slayer instanceof Enum<?> type ? type.name() : "", island instanceof Enum<?> location ? location.name() : "");
-    }
-    static boolean slayerAreaAllowed(boolean original, boolean questIsland, String type, String island) {
-        if (original) return true;
-        if (!questIsland) return false;
-        return switch (type) {
-            case "REVENANT" -> island.equals("HUB");
-            case "TARANTULA" -> island.equals("SPIDER_DEN") || island.equals("CRIMSON_ISLE");
-            case "SVEN" -> island.equals("HUB") || island.equals("THE_PARK") || island.equals("GALATEA");
-            case "VOID" -> island.equals("THE_END");
-            case "INFERNO" -> island.equals("CRIMSON_ISLE");
-            case "VAMPIRE" -> island.equals("THE_RIFT");
-            default -> false;
-        };
-    }
     public static int slayerGroundMinimumPrice() {
         if (BackendSettings.get().slayerGroundMinimumPrice != null) return BackendSettings.get().slayerGroundMinimumPrice;
         if (config == null) return 50_000;

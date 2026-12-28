@@ -35,6 +35,19 @@ public final class BackendArchiveChecks {
                 if (audit.get("selectedRegisteredModules").getAsInt() >= 400) throw new AssertionError("Selective backend unexpectedly enabled unrelated modules");
                 if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 39)
                     throw new AssertionError("Selected original feature verification incomplete");
+                try (JarFile source = new JarFile(upstream.toFile())) {
+                    String original = "at/hannibal2/skyhanni/data/slayer/SlayerApi.class";
+                    byte[] expected;
+                    try (var input = source.getInputStream(source.getJarEntry(original))) {
+                        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+                        new ClassReader(input).accept(new org.objectweb.asm.commons.ClassRemapper(writer, BackendBuilder.NAMES), 0);
+                        expected = writer.toByteArray();
+                    }
+                    try (var input = jar.getInputStream(jar.getJarEntry("com/peter/slate/backend/skyhanni/data/slayer/SlayerApi.class"))) {
+                        if (!Arrays.equals(expected, input.readAllBytes())) throw new AssertionError("Original named slayer-area detection was overridden");
+                    }
+                    System.out.println("Original slayer area detection verified byte-for-byte after namespace relocation; no island-wide override.");
+                }
                 if (jar.getEntry("updater.jar") != null) throw new AssertionError("Unrequested updater packaged");
                 if (jar.stream().anyMatch(e -> e.getName().startsWith("at/hannibal2/skyhanni/") && e.getName().endsWith(".class")))
                     throw new AssertionError("Unrelocated backend class");
