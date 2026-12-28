@@ -37,6 +37,9 @@ milliseconds and ready visibility are configurable. Teleporting during the
 shield cooldown does not restart the countdown. Detection uses the shield sound
 signature from the credited SkyHanni implementation.
 
+Enable **Chat -> Shift + Right-click Copy**, open chat, then hold Shift and
+right-click a message to copy its full text, including wrapped lines.
+
 Chat messages use `[slate]`, with white brackets and light blue text (`#55AAFF`).
 Each module keeps its existing settings and behavior.
 

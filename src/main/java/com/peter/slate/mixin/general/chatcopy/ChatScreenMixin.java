@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(ChatScreen.class)
+@Mixin(value = ChatScreen.class, priority = 1500)
 public class ChatScreenMixin {
     @Shadow protected EditBox input;
 
@@ -41,22 +41,14 @@ public class ChatScreenMixin {
         Minecraft client = Minecraft.getInstance();
         ChatConfig config = ChatConfig.get();
         if (!config.enabled || !config.shiftClickCopy) return;
-        if (event.button() != 0 || !client.hasShiftDown()) return;
+        if (!com.peter.slate.general.chat.ChatCopy.gesture(com.peter.slate.core.compat.MinecraftVersionCompat.portableMouseButton(event.button()), client.hasShiftDown())) return;
 
         ChatComponent chat = MinecraftGuiAccess.chat(client);
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
-        double scale = access.slate$getScale();
-        double x = event.x() / scale - 4;
-        double y = event.y() / scale;
-        double chatBottom = Math.floor((client.getWindow().getGuiScaledHeight() - 40) / scale);
-        int lineHeight = access.slate$getLineHeight();
-        if (x < -4 || x > access.slate$getWidth() / scale + 8
-            || y > chatBottom || y <= chatBottom - chat.getLinesPerPage() * lineHeight) return;
-
-        int visibleLine = (int) Math.floor((chatBottom - y) / lineHeight);
-        int lineIndex = access.slate$getChatScrollbarPos() + visibleLine;
         List<GuiMessage.Line> lines = access.slate$getTrimmedMessages();
-        if (lineIndex < 0 || lineIndex >= lines.size()) return;
+        int lineIndex = com.peter.slate.general.chat.ChatCopy.lineIndex(event.x(), event.y(), client.getWindow().getGuiScaledHeight(),
+            access.slate$getScale(), access.slate$getWidth(), access.slate$getLineHeight(), chat.getLinesPerPage(), access.slate$getChatScrollbarPos(), lines.size());
+        if (lineIndex < 0) return;
 
         String text = lines.get(lineIndex).parent().content().getString();
         client.keyboardHandler.setClipboard(text);

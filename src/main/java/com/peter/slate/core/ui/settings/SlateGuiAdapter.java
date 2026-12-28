@@ -675,7 +675,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
             case 5 -> KickListManager.getAll().isEmpty() ? new String[]{"No players on the kick list"}
                 : KickListManager.getAll().keySet().toArray(String[]::new);
             case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Split Color", "Reset PBs"};
-            case 8 -> new String[]{"Copy Chat", "Chat cursor"};
+            case 8 -> new String[]{"Shift + Right-click Copy", "Chat cursor"};
             case 10 -> new String[]{"Position", "Color", "Center"};
             case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
             case 22 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Crush Color", "Death Color"};
