@@ -13,8 +13,10 @@ release binary, verifies its SHA-256 checksum, and relocates its namespace,
 resources and mod ID. The backend uses `config/slate_backend` and its own data
 directory. It retains the original pricing services, profile storage and loot
 logic. Original feature classes are checked against mechanically relocated
-input bytes. Four framework classes receive integration hooks: LoadedModules,
-EventListeners.Listener, SkyHanniTracker and ConfigManager.
+input bytes. Six framework classes receive integration hooks: LoadedModules,
+EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent
+and ConfigGuiManager. The full upstream settings command is removed, and
+incidental attempts to open it return to Slate's settings instead.
 
 The allowlist is `src/main/resources/skyhanni-features.json`. The build verifies
 every selected module and config toggle against the pinned binary.
@@ -44,8 +46,11 @@ Draconic Sacrifice, Dragon, Ender Node, Experiments, Fishing, Foraging, Fossil
 Excavation, Frozen Treasure, Ghost, Gifts, Hunting, Inferno Minions, Pests,
 Powder, Rare Crop, Shiny Orbs, Slayer, Timite and Vermin. Pure counters such as
 Sea Creature count and Beach Ball count are outside this profit-tracker list.
-Each tracker has a separate HUD position and scale. Dynamically named Slayer
-displays appear individually in the layout selector after discovery.
+Each tracker has a separate HUD position and scale. Slayer has six individual
+controls (Revenant, Tarantula, Sven, Voidgloom, Inferno and Vampire), all available
+before discovery. Each slayer has its own layout across tiers; the original
+tier-specific loot storage is retained. Existing shared toggles and layouts
+are migrated without discarding the original values.
 
 Trackers start disabled; enable those you use. Selected utility displays start
 enabled. Unrequested feature toggles are disabled and unrelated feature modules

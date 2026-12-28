@@ -155,7 +155,9 @@ public final class BackendHooks {
     }
     public static boolean trackerEnabled(String name) {
         var feature = trackerFeature(name);
-        return feature.isEmpty() || enabled(feature.get());
+        if (feature.isPresent() && !enabled(feature.get())) return false;
+        var slayer = SlayerTracker.fromName(name);
+        return slayer == null || BackendSettings.get().slayerEnabled(slayer);
     }
     private static Optional<BackendCatalog.Feature> trackerFeature(String name) {
         return TRACKERS.computeIfAbsent(name, value -> Optional.ofNullable(findTracker(value)));
@@ -165,26 +167,20 @@ public final class BackendHooks {
         return BackendCatalog.features().stream().filter(BackendCatalog.Feature::tracker)
             .filter(feature -> canonical(feature.name()).equals(clean)
                 || clean.contains(canonical(feature.name()))
-                || feature.id().equals("slayer-profit-tracker") && (clean.contains("slayer")
-                    || List.of("revenant", "tarantula", "sven", "voidgloom", "inferno", "riftstalker", "packmaster").stream().anyMatch(clean::contains)))
+                || feature.id().equals(SlayerTracker.GROUP_ID) && (clean.contains("slayer") || SlayerTracker.fromName(name) != null))
             .findFirst().orElse(null);
     }
     private static String canonical(String name) { return name.toLowerCase(Locale.ROOT).replaceAll("profit|tracker|[^a-z0-9]", ""); }
     public static String layoutKey(String name) {
+        var slayer = SlayerTracker.fromName(name);
+        if (slayer != null) return slayer.displayName();
         var feature = trackerFeature(name).orElse(null);
-        return feature == null || feature.id().equals("slayer-profit-tracker") ? name : feature.name();
+        return feature == null ? name : feature.name();
     }
     public static Object trackerPosition(String name, Object original) {
         try {
             name = layoutKey(name);
             SEEN_TRACKERS.add(name);
-            var feature = trackerFeature(name).orElse(null);
-            if (feature != null && feature.id().equals("slayer-profit-tracker") && !BackendSettings.get().layouts.containsKey(name)) {
-                var template = BackendSettings.get().layout(feature.name());
-                var individual = new BackendSettings.Layout();
-                individual.x = template.x; individual.y = template.y; individual.scale = template.scale;
-                BackendSettings.get().layouts.put(name, individual);
-            }
             BackendSettings.Layout layout = BackendSettings.get().layout(name);
             if (positionConstructor == null) {
                 Class<?> type = original.getClass();
@@ -209,22 +205,23 @@ public final class BackendHooks {
     }
     public static List<String> trackerNames() {
         Set<String> names = new LinkedHashSet<>();
-        BackendCatalog.features().stream().filter(BackendCatalog.Feature::tracker).map(BackendCatalog.Feature::name).forEach(names::add);
-        names.addAll(SEEN_TRACKERS); names.addAll(BackendSettings.get().layouts.keySet());
+        for (var feature : BackendCatalog.features()) if (feature.tracker()) {
+            if (feature.id().equals(SlayerTracker.GROUP_ID))
+                for (var slayer : SlayerTracker.values()) names.add(slayer.displayName());
+            else names.add(feature.name());
+        }
+        names.addAll(SEEN_TRACKERS);
+        BackendSettings.get().layouts.keySet().stream().filter(name -> !name.equals("Slayer Profit Tracker"))
+            .map(BackendHooks::layoutKey).forEach(names::add);
         return List.copyOf(names);
     }
-    public static void openOriginalSettings(BackendCatalog.Feature feature) {
-        try {
-            Class<?> type = Class.forName(ROOT + "config.ConfigGuiManager");
-            String search = switch (feature.id()) {
-                case "experiment-notifier" -> "ULTRA-RARE";
-                case "attribute-shard-helper" -> "Attribute Shards";
-                case "estimated-chest-value" -> "Chest Value";
-                case "slayer-items-on-ground" -> "Items on Ground";
-                default -> feature.name();
-            };
-            type.getMethod("openConfigGui", String.class).invoke(type.getField("INSTANCE").get(null), search);
-        } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot open original feature settings", error); }
+    public static boolean allowBackendCommand(String name) {
+        return !Set.of("sh", "skyhanni", "slate_backend").contains(name.toLowerCase(Locale.ROOT));
+    }
+    public static void openSlateSettings() {
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
+        com.peter.slate.core.compat.MinecraftGuiAccess.setScreen(minecraft,
+            com.peter.slate.core.ui.settings.SlateConfigScreen.create(null));
     }
     public static void captureOriginalControls() {
         boolean changed = false;
@@ -232,6 +229,8 @@ public final class BackendHooks {
             boolean nativeValue = enabled(feature);
             if (nativeValue != BackendSettings.get().enabled(feature)) {
                 BackendSettings.get().enabled.put(feature.id(), nativeValue); changed = true;
+                if (feature.id().equals(SlayerTracker.GROUP_ID))
+                    for (var type : SlayerTracker.values()) BackendSettings.get().enabled.put(type.id(), nativeValue);
             }
         }
         if (changed) BackendSettings.get().save();

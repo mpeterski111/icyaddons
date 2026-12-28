@@ -5,6 +5,9 @@ Use **Inventory** for attribute shards, inventory/chest highlights, item/chest
 values and experiment alerts; **Render** for deployables and flares; and
 **Slayer** for Slayer Items on Ground. **Trackers -> Profit Trackers** manages
 all 24 original profit/drop trackers, with separate draggable displays and sizes.
+Slayer profits have individual Revenant, Tarantula, Sven, Voidgloom, Inferno and
+Vampire toggles and layouts in that menu. Each slayer keeps its tier-specific
+loot data from the original backend; its tiers use the same slayer layout.
 Trackers start disabled so you can enable those you use. Invincibility timers
 and their proc title also have independent position/size controls.
 

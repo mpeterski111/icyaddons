@@ -40,7 +40,8 @@ public final class BackendBuilder {
     };
     private record ModuleField(String owner, String name, String descriptor, String moduleClass) { }
     private static final Set<String> PATCHED = Set.of(OLD + "/skyhannimodule/LoadedModules", OLD + "/api/event/EventListeners$Listener",
-        OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager");
+        OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager",
+        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager");
 
     public static void main(String[] args) throws Exception {
         Path project = Path.of(args[0]), output = Path.of(args[2]);
@@ -106,6 +107,8 @@ public final class BackendBuilder {
                         else if (originalNode.name.endsWith("EventListeners$Listener")) gateListener(originalNode);
                         else if (originalNode.name.endsWith("/SkyHanniTracker")) positionTracker(originalNode);
                         else if (originalNode.name.endsWith("/ConfigManager")) configHook(originalNode);
+                        else if (originalNode.name.endsWith("/CommandRegistrationEvent")) filterConfigCommand(originalNode);
+                        else if (originalNode.name.endsWith("/ConfigGuiManager")) redirectConfigMenu(originalNode);
                     }
                     ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                     originalNode.accept(new ClassRemapper(writer, NAMES)); bytes = writer.toByteArray();
@@ -268,6 +271,23 @@ public final class BackendBuilder {
         MethodNode method = node.methods.stream().filter(value -> value.name.equals("firstLoad") && value.desc.equals("()V")).findFirst().orElseThrow();
         for (var instruction : method.instructions.toArray()) if (instruction.getOpcode() == Opcodes.RETURN)
             method.instructions.insertBefore(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "configReady", "()V", false));
+    }
+    private static void filterConfigCommand(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(value -> value.name.equals("registerBrigadier")).findFirst().orElseThrow();
+        InsnList code = new InsnList(); LabelNode next = new LabelNode();
+        code.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "allowBackendCommand", "(Ljava/lang/String;)Z", false));
+        code.add(new JumpInsnNode(Opcodes.IFNE, next)); code.add(new InsnNode(Opcodes.RETURN));
+        code.add(next); code.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+        method.instructions.insert(code);
+    }
+    private static void redirectConfigMenu(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(value -> value.name.equals("openConfigGui")).findFirst().orElseThrow();
+        method.instructions.clear(); method.tryCatchBlocks.clear();
+        if (method.localVariables != null) method.localVariables.clear();
+        method.visibleLocalVariableAnnotations = null; method.invisibleLocalVariableAnnotations = null;
+        method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "openSlateSettings", "()V", false));
+        method.instructions.add(new InsnNode(Opcodes.RETURN));
     }
     private static void write(JarOutputStream jar, String path, byte[] bytes) throws IOException { JarEntry entry = new JarEntry(path); entry.setTime(0); jar.putNextEntry(entry); jar.write(bytes); jar.closeEntry(); }
     private static void download(String url, Path path) throws Exception {

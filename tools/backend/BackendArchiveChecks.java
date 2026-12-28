@@ -30,6 +30,7 @@ public final class BackendArchiveChecks {
                 if (jar.getEntry("updater.jar") != null) throw new AssertionError("Unrequested updater packaged");
                 if (jar.stream().anyMatch(e -> e.getName().startsWith("at/hannibal2/skyhanni/") && e.getName().endsWith(".class")))
                     throw new AssertionError("Unrelocated backend class");
+                checkBackendMenus(jar);
             }
             List<URL> originals = new ArrayList<>();
             originals.add(upstream.toUri().toURL());
@@ -58,6 +59,30 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    private static void checkBackendMenus(JarFile jar) throws IOException {
+        String root = "com/peter/slate/backend/skyhanni/config/";
+        var registration = new org.objectweb.asm.tree.ClassNode();
+        try (var input = jar.getInputStream(jar.getJarEntry(root + "commands/CommandRegistrationEvent.class"))) {
+            new ClassReader(input).accept(registration, 0);
+        }
+        var command = registration.methods.stream().filter(method -> method.name.equals("registerBrigadier")).findFirst().orElseThrow();
+        var first = command.instructions.getFirst();
+        if (!(first instanceof org.objectweb.asm.tree.VarInsnNode argument) || argument.var != 1
+            || !(first.getNext() instanceof org.objectweb.asm.tree.MethodInsnNode guard)
+            || !guard.owner.equals("com/peter/slate/core/backend/BackendHooks") || !guard.name.equals("allowBackendCommand"))
+            throw new AssertionError("Backend menu commands are not filtered before registering aliases");
+        var config = new org.objectweb.asm.tree.ClassNode();
+        try (var input = jar.getInputStream(jar.getJarEntry(root + "ConfigGuiManager.class"))) {
+            new ClassReader(input).accept(config, 0);
+        }
+        var menu = config.methods.stream().filter(method -> method.name.equals("openConfigGui")).findFirst().orElseThrow();
+        if (menu.instructions.size() != 2
+            || !(menu.instructions.getFirst() instanceof org.objectweb.asm.tree.MethodInsnNode redirect)
+            || !redirect.owner.equals("com/peter/slate/core/backend/BackendHooks") || !redirect.name.equals("openSlateSettings")
+            || menu.instructions.getLast().getOpcode() != Opcodes.RETURN)
+            throw new AssertionError("Full upstream config menu can still open");
+        System.out.println("Backend menu commands filtered and incidental config links redirected to Slate.");
     }
     private static void checkShaderImports(Path release, Path backend, ClassLoader loader) throws Exception {
         Class<?> identifier = Class.forName("net.minecraft.resources.Identifier", false, loader);

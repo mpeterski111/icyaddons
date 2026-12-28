@@ -9,7 +9,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import java.util.List;
 
-/** Preview one independently saved display at a time, including discovered Slayer tiers. */
+/** Preview one independently saved display at a time, including every slayer family. */
 public final class TrackerLayoutScreen extends CopyableScreen {
     private final Screen parent;
     private String selected;

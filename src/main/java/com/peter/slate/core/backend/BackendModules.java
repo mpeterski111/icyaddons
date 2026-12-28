@@ -21,7 +21,6 @@ public final class BackendModules {
             var module = new GuiModule(feature.id(), feature.name(), "SkyHanni's original implementation. SkyHanni contributors, LGPL.",
                 feature.kind().equals("inventory") ? "Inventory" : feature.kind().equals("slayer") ? "Slayer" : "Render", false,
                 () -> BackendSettings.get().enabled(feature), value -> BackendSettings.get().setEnabled(feature, value));
-            module.add(new GuiSetting.Action("original-settings", "Feature Settings", () -> BackendHooks.openOriginalSettings(feature)));
             modules.add(module);
         }
         return modules;

@@ -33,15 +33,43 @@ public final class BackendSettings {
         if (settings.layouts == null) settings.layouts = new LinkedHashMap<>();
         settings.layouts.values().removeIf(Objects::isNull);
         settings.layouts.values().forEach(Layout::normalize);
+        settings.migrateSlayerLayouts();
         return settings;
     }
     public boolean enabled(BackendCatalog.Feature feature) {
+        if (feature.id().equals(SlayerTracker.GROUP_ID)) {
+            for (var type : SlayerTracker.values()) if (slayerEnabled(type)) return true;
+            return false;
+        }
         return enabled.getOrDefault(feature.id(), !feature.tracker());
+    }
+    public boolean slayerEnabled(SlayerTracker type) {
+        return enabled.getOrDefault(type.id(), enabled.getOrDefault(SlayerTracker.GROUP_ID, false));
+    }
+    public void setSlayerEnabled(SlayerTracker type, boolean value) {
+        enabled.put(type.id(), value);
+        BackendHooks.applyControls();
+        save();
     }
     public void setEnabled(BackendCatalog.Feature feature, boolean value) {
         enabled.put(feature.id(), value);
+        if (feature.id().equals(SlayerTracker.GROUP_ID))
+            for (var type : SlayerTracker.values()) enabled.put(type.id(), value);
         BackendHooks.applyControls();
         save();
+    }
+    private void migrateSlayerLayouts() {
+        for (var type : SlayerTracker.values()) {
+            if (layouts.containsKey(type.displayName())) continue;
+            Layout previous = layouts.entrySet().stream()
+                .filter(entry -> SlayerTracker.fromName(entry.getKey()) == type)
+                .map(Map.Entry::getValue).findFirst().orElse(layouts.get("Slayer Profit Tracker"));
+            Layout individual = new Layout();
+            if (previous != null) {
+                individual.x = previous.x; individual.y = previous.y; individual.scale = previous.scale;
+            }
+            layouts.put(type.displayName(), individual);
+        }
     }
     public Layout layout(String name) { return layouts.computeIfAbsent(name, ignored -> new Layout()); }
     public void save() { save(path()); }
