@@ -13,9 +13,9 @@ release binary, verifies its SHA-256 checksum, and relocates its namespace,
 resources and mod ID. The backend uses `config/slate_backend` and its own data
 directory. It retains the original pricing services, profile storage and loot
 logic. Original feature classes are checked against mechanically relocated
-input bytes. Six framework classes receive integration hooks: LoadedModules,
-EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent
-and ConfigGuiManager. The full upstream settings command is removed, and
+input bytes. Seven framework/data classes receive integration hooks: LoadedModules,
+EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent,
+ConfigGuiManager and SlayerApi. The full upstream settings command is removed, and
 incidental attempts to open it return to Slate's settings instead.
 
 The allowlist is `src/main/resources/skyhanni-features.json`. The build verifies
@@ -51,6 +51,16 @@ controls (Revenant, Tarantula, Sven, Voidgloom, Inferno and Vampire), all availa
 before discovery. Each slayer has its own layout across tiers; the original
 tier-specific loot storage is retained. Existing shared toggles and layouts
 are migrated without discarding the original values.
+The slayer area adapter also accepts an active quest on its matching island,
+including newer subareas. Turn off **Track Anywhere on Quest Island** for the
+original named-area filter. Slayer Items on Ground exposes the original minimum
+value filter (50,000 coins by default; set zero to include cheap drops).
+All utility and tracker HUDs are available in `/slate hud` before discovery.
+Deployable Display, Deployable Reminder, Flare Display, Attribute Shard Helper,
+Hunting Box Value, Estimated Chest Value, Estimated Item Value and Experiment
+Display each edit their own original config Position. Saved layouts are reapplied
+at startup without replacing captured Position references. Inventory/world
+highlights remain attached to their slots/entities rather than screen coordinates.
 
 Trackers start disabled; enable those you use. Selected utility displays start
 enabled. Unrequested feature toggles are disabled and unrelated feature modules
@@ -58,6 +68,9 @@ are not registered. Disabled selected features skip hot event callbacks while
 repository/configuration/world reset events continue. Shared original services
 remain available for pricing and persistence. Actual FPS improvements require
 in-game profiling and cannot be established by headless checks.
+Dependency selection follows called methods through data/utilities and Kotlin
+callbacks, including the event handlers that produce a helper's state. It stops
+at registry/config/event-dispatch hubs instead of pulling in the full feature set.
 
 Runtime requirements: Java 25, Fabric Loader >=0.20.1 and Fabric API
 >=0.161.0+26.2 or >=0.168.0+26.3. The backend, Fabric Language Kotlin, Hypixel

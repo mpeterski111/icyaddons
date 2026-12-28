@@ -41,11 +41,11 @@ public final class ProfitTrackersScreen extends CopyableScreen {
             addRenderableWidget(new BackendButton(left, y, Math.max(110, panel - 92), control.name() + (control.enabled() ? "  ON" : "  OFF"), () -> {
                 control.toggle(); rebuildWidgets();
             }));
-            addRenderableWidget(new BackendButton(left + panel - 84, y, 84, "Move / Size", () -> MinecraftGuiAccess.setScreen(minecraft, new TrackerLayoutScreen(this, control.name()))));
+            addRenderableWidget(new BackendButton(left + panel - 84, y, 84, "Move / Size", () -> MinecraftGuiAccess.setScreen(minecraft, com.peter.slate.core.ui.screens.SlateHudScreen.backend(this, control.name()))));
         }
         addRenderableWidget(new BackendButton(left, height - 28, 52, "<", () -> { page--; rebuildWidgets(); }));
         addRenderableWidget(new BackendButton(left + 58, height - 28, 52, ">", () -> { page++; rebuildWidgets(); }));
-        addRenderableWidget(new BackendButton(left + panel - 138, height - 28, 72, "All layouts", () -> MinecraftGuiAccess.setScreen(minecraft, new TrackerLayoutScreen(this, null))));
+        addRenderableWidget(new BackendButton(left + panel - 138, height - 28, 72, "All layouts", () -> MinecraftGuiAccess.setScreen(minecraft, new com.peter.slate.core.ui.screens.SlateHudScreen(this))));
         addRenderableWidget(new BackendButton(left + panel - 60, height - 28, 60, "Done", this::onClose));
     }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {

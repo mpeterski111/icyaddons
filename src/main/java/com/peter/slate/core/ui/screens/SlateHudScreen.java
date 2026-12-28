@@ -24,6 +24,11 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import com.peter.slate.core.backend.BackendHud;
+import com.peter.slate.core.backend.BackendSettings;
+import com.peter.slate.core.backend.BackendHooks;
+import java.util.List;
+import java.util.ArrayList;
 
 /** Preview and position the Slate HUD elements. */
 public class SlateHudScreen extends CopyableScreen {
@@ -35,7 +40,8 @@ public class SlateHudScreen extends CopyableScreen {
         DRAGON_TIMERS("M7 Dragons"),
         RAG_STRENGTH("Rag Strength"),
         INVINCIBILITY_TIMERS("Invincibility Timers"),
-        INVINCIBILITY_TITLE("Invincibility Proc");
+        INVINCIBILITY_TITLE("Invincibility Proc"),
+        BACKEND("Added Displays");
 
         final String label;
 
@@ -47,7 +53,10 @@ public class SlateHudScreen extends CopyableScreen {
     private final RagTimerConfig rag = RagTimerConfig.get();
     private Preview focus = Preview.ALL;
     private String selectedElement;
-    private CycleButton<Preview> previewPicker;
+    private CycleButton<String> previewPicker;
+    private List<BackendHud.Display> backendDisplays = List.of();
+    private String backendFocus;
+    private BackendHud.Display draggingBackend;
     private boolean dragging;
     private boolean draggingStorm;
     private boolean draggingStormAlerts;
@@ -105,6 +114,12 @@ public class SlateHudScreen extends CopyableScreen {
         screen.focus = Preview.RAG_STRENGTH;
         return screen;
     }
+    public static SlateHudScreen backend(Screen parent, String name) {
+        var screen = new SlateHudScreen(parent);
+        screen.focus = Preview.BACKEND;
+        screen.backendFocus = name;
+        return screen;
+    }
     public static SlateHudScreen invincibility(Screen parent, boolean title) {
         var screen = new SlateHudScreen(parent);
         screen.focus = title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS;
@@ -116,18 +131,34 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override protected void init() {
-        int buttonWidth = Math.min(160, width);
-        previewPicker = addRenderableWidget(CycleButton.builder(value -> Component.literal(value.label), focus)
-            .withValues(Preview.values())
+        backendDisplays = BackendHud.displays();
+        List<String> choices = new ArrayList<>();
+        for (var preview : Preview.values()) if (preview != Preview.BACKEND) choices.add(preview.label);
+        backendDisplays.stream().map(BackendHud.Display::name).forEach(choices::add);
+        if (focus == Preview.BACKEND && !choices.contains(backendFocus)) { focus = Preview.ALL; backendFocus = null; }
+        int buttonWidth = Math.min(300, width);
+        previewPicker = addRenderableWidget(CycleButton.builder(Component::literal, focus == Preview.BACKEND ? backendFocus : focus.label)
+            .withValues(choices)
             .create((width - buttonWidth) / 2, 38, buttonWidth, 20, Component.literal("Preview"),
                 (button, value) -> {
-                    focus = value;
+                    focus = Preview.BACKEND; backendFocus = value; draggingBackend = null;
+                    for (var preview : Preview.values()) if (preview != Preview.BACKEND && preview.label.equals(value)) { focus = preview; backendFocus = null; break; }
                     selectedElement = null;
                 }));
     }
 
     private boolean shows(Preview preview) {
         return focus == Preview.ALL || focus == preview;
+    }
+    private boolean showsBackend(BackendHud.Display display) {
+        return focus == Preview.BACKEND ? display.name().equals(backendFocus) : focus == Preview.ALL && BackendHud.enabled(display);
+    }
+    private BackendHud.Display backendAt(double x, double y) {
+        for (int i = backendDisplays.size() - 1; i >= 0; i--) {
+            var display = backendDisplays.get(i);
+            if (showsBackend(display) && BackendHud.bounds(display, font, width, height).contains(x, y)) return display;
+        }
+        return null;
     }
 
     private String preview() { return CpsHud.previewText(config, 12); }
@@ -181,6 +212,7 @@ public class SlateHudScreen extends CopyableScreen {
             com.peter.slate.dungeons.invincibility.InvincibilityTimers.drawPreview(graphics, minecraft, title);
             graphics.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, 0xFFFFFFFF);
         }
+        for (var display : backendDisplays) if (showsBackend(display)) BackendHud.draw(display, graphics, font, width, height);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (selectedElement != null) {
             String hint = "Left + drag to move " + selectedElement;
@@ -202,6 +234,13 @@ public class SlateHudScreen extends CopyableScreen {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (previewPicker.isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
         if (button == 0) selectedElement = null;
+        var backend = backendAt(event.x(), event.y());
+        if (button == 0 && backend != null) {
+            var box = BackendHud.bounds(backend, font, width, height);
+            draggingBackend = backend; selectedElement = backend.name();
+            dragOffsetX = (int) event.x() - box.x(); dragOffsetY = (int) event.y() - box.y();
+            return true;
+        }
         if (button == 0) for (boolean title : new boolean[]{false, true}) {
             if (!shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)) continue;
             var box = invincibilityBounds(title);
@@ -304,6 +343,10 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingBackend != null) {
+            BackendHud.move(draggingBackend, font, width, height, (int) event.x() - dragOffsetX, (int) event.y() - dragOffsetY);
+            return true;
+        }
         if (draggingInvincibility) {
             var box = invincibilityBounds(draggingInvincibilityTitle);
             int x = CpsHud.clampX((int) event.x() - dragOffsetX, width, box.width());
@@ -367,6 +410,9 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingBackend != null && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
+            draggingBackend = null; BackendSettings.get().save(); return true;
+        }
         if (draggingInvincibility && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingInvincibility = false; invincibility.save(); return true;
         }
@@ -422,6 +468,7 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public void onClose() {
+        BackendSettings.get().save();
         invincibility.save();
         rag.save();
         TermReminderConfig.get().save();
@@ -436,6 +483,10 @@ public class SlateHudScreen extends CopyableScreen {
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0 || previewPicker.isMouseOver(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
+        var backend = backendAt(mouseX, mouseY);
+        if (backend != null) {
+            BackendHud.resize(backend, font, width, height, step); BackendSettings.get().save(); return true;
+        }
         for (boolean title : new boolean[]{false, true}) if (shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)
                 && invincibilityBounds(title).contains(mouseX, mouseY)) {
             if (title) invincibility.titleScale = Math.clamp(invincibility.titleScale + step, 0.5f, 8f);
@@ -490,6 +541,11 @@ public class SlateHudScreen extends CopyableScreen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
+        var backend = backendAt(lastMouseX, lastMouseY);
+        if (backend != null && !previewPicker.isMouseOver(lastMouseX, lastMouseY)) {
+            BackendSettings.get().layouts.put(backend.name(), new BackendSettings.Layout());
+            BackendHooks.updateLayout(backend.name()); BackendSettings.get().save(); draggingBackend = null; return true;
+        }
         for (boolean title : new boolean[]{false, true}) if (shows(title ? Preview.INVINCIBILITY_TITLE : Preview.INVINCIBILITY_TIMERS)
                 && invincibilityBounds(title).contains(lastMouseX, lastMouseY)) {
             if (title) { invincibility.titleX = invincibility.titleY = -1; invincibility.titleScale = 3; }

@@ -168,8 +168,7 @@ public class SlateClient implements ClientModInitializer {
                     return 1;
                 }))
             );
-            dispatcher.register(ClientCommands.literal("pu").executes(root.getCommand()).redirect(root));
-            dispatcher.register(ClientCommands.literal("pa").executes(root.getCommand()).redirect(root));
+            CommandAliases.register(dispatcher, root, "pu", "pa");
         });
     }
 

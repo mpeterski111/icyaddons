@@ -25,6 +25,14 @@ public final class BackendArchiveChecks {
                 for (String helper : List.of("MinionFeatures", "InfernoMinionFeatures"))
                     if (!dependencies.has("at.hannibal2.skyhanni.features.minion." + helper))
                         throw new AssertionError("Missing original minion event/fuel dependency: " + helper);
+                var area = dependencies.getAsJsonArray("at.hannibal2.skyhanni.features.misc.pathfind.IslandAreaBackend");
+                if (area == null || !area.asList().stream().anyMatch(value -> value.getAsString().equals("slayer-profit-tracker"))
+                    || !area.asList().stream().anyMatch(value -> value.getAsString().equals("slayer-items-on-ground")))
+                    throw new AssertionError("Slayer consumers lost the area-state event producer through data/utils dependencies");
+                Set<String> included = new HashSet<>(); audit.getAsJsonArray("includedModules").forEach(value -> included.add(value.getAsString()));
+                for (String service : List.of("api.hypixelapi.HypixelLocationApi", "data.ProfileStorageData", "data.ScoreboardData", "data.ItemAddManager", "data.slayer.SlayerApi", "utils.TabListData", "data.model.TabWidget$Companion"))
+                    if (!included.contains("at.hannibal2.skyhanni." + service)) throw new AssertionError("Missing shared feature data service: " + service);
+                if (audit.get("selectedRegisteredModules").getAsInt() >= 400) throw new AssertionError("Selective backend unexpectedly enabled unrelated modules");
                 if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 39)
                     throw new AssertionError("Selected original feature verification incomplete");
                 if (jar.getEntry("updater.jar") != null) throw new AssertionError("Unrequested updater packaged");
@@ -210,10 +218,37 @@ public final class BackendArchiveChecks {
                 }
             }
         }
+        Class<?> hud = Class.forName("com.peter.slate.core.backend.BackendHud");
+        for (Object display : (List<?>) hud.getMethod("utilities").invoke(null)) {
+            String path = (String) display.getClass().getMethod("positionPath").invoke(display);
+            Class<?> owner = Class.forName(root + "config.SkyHanniConfig", false, loader);
+            for (String name : path.split("\\.")) {
+                @SuppressWarnings("unchecked") var members = (List<java.lang.reflect.Field>) fields.invoke(null, owner);
+                owner = members.stream().filter(candidate -> candidate.getName().equals(name)).findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing HUD position path: " + path)).getType();
+            }
+            if (!owner.getName().equals(root + "config.core.config.Position")) throw new AssertionError("HUD field is not an original Position: " + path);
+        }
         var walk = bridge.getDeclaredMethod("disableUnrequested", Object.class, String.class, Set.class);
         walk.setAccessible(true);
         Class<?> position = Class.forName(root + "config.core.config.Position", true, loader);
         Object point = position.getConstructor(int.class, int.class, float.class, boolean.class, boolean.class).newInstance(11, 17, 1f, false, false);
+        Class<?> layoutType = Class.forName("com.peter.slate.core.backend.BackendSettings$Layout");
+        var applyPosition = bridge.getDeclaredMethod("applyUtilityLayout", Object.class, layoutType); applyPosition.setAccessible(true);
+        Object deployable = position.getConstructor(int.class, int.class, float.class, boolean.class, boolean.class).newInstance(-160, -70, 1f, true, true);
+        Object flare = position.getConstructor(int.class, int.class, float.class, boolean.class, boolean.class).newInstance(150, 200, 1f, false, true);
+        Object layout = layoutType.getConstructor().newInstance();
+        layoutType.getField("x").setInt(layout, 82); layoutType.getField("y").setInt(layout, 64); layoutType.getField("scale").setFloat(layout, 1.5f);
+        applyPosition.invoke(null, deployable, layout);
+        if (!position.getMethod("getX").invoke(deployable).equals(82) || !position.getMethod("getY").invoke(deployable).equals(64)
+            || !position.getMethod("getScale").invoke(deployable).equals(1.5f)
+            || !position.getMethod("getCenterX").invoke(deployable).equals(false) || !position.getMethod("getCenterY").invoke(deployable).equals(false))
+            throw new AssertionError("Saved HUD layout was not applied to the actual original Position");
+        if (!position.getMethod("getX").invoke(flare).equals(150)) throw new AssertionError("Editing deployable also moved flare");
+        layoutType.getField("x").setInt(layout, 230); applyPosition.invoke(null, flare, layout);
+        if (!position.getMethod("getX").invoke(flare).equals(230) || !position.getMethod("getX").invoke(deployable).equals(82))
+            throw new AssertionError("Original utility positions are not independent");
+        System.out.println("All eight utility HUD paths resolved; real upstream positions accept independent saved coordinates and scales.");
         Object positions = Class.forName(root + "config.core.config.PositionList", true, loader).getConstructor().newInstance();
         @SuppressWarnings("unchecked") List<Object> list = (List<Object>) positions;
         list.add(point);

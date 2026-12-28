@@ -13,10 +13,12 @@ deployable, dropped-Slayer-item and profit-tracker implementations.
 
 Modifications by peter for Slate (2026): mechanical namespace/resource/mod-id
 relocation; a restricted module registry; disabled-feature event gating;
-per-tracker Position substitution; selected config initialization; removal of
-the standalone updater payload and update module registration.
-Four framework classes have integration hooks: LoadedModules,
-EventListeners.Listener, SkyHanniTracker and ConfigManager. Original feature
+per-display layout controls; selected config initialization; removal of
+the standalone updater payload, update module registration and full backend
+settings menu; an optional active-quest island policy for slayer detection.
+Seven framework/data classes have integration hooks: LoadedModules,
+EventListeners.Listener, SkyHanniTracker, ConfigManager, CommandRegistrationEvent,
+ConfigGuiManager and SlayerApi. Original feature
 classes are compared with mechanically relocated upstream class bytes.
 The packaged slate-backend-audit.json lists included and excluded modules.
 

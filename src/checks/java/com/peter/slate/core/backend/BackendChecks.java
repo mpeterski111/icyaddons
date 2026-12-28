@@ -8,9 +8,27 @@ public final class BackendChecks {
         var features = BackendCatalog.features();
         check(features.stream().map(BackendCatalog.Feature::id).distinct().count() == features.size(), "unique controls");
         check(features.stream().filter(BackendCatalog.Feature::tracker).count() == 24, "all 24 original money/drop trackers listed");
+        check(BackendHud.utilities().size() == 8, "all eight original utility HUD positions exposed");
+        check(BackendHud.utility("Deployable Display") != null && BackendHud.utility("Flare Display") != null, "deployable and flare editor entries");
+        check(BackendHud.utilities().stream().map(BackendHud.Display::positionPath).distinct().count() == 8, "every utility has an independent original position");
+        for (var display : BackendHud.utilities())
+            check(features.stream().anyMatch(feature -> feature.id().equals(display.featureId())), "HUD entry belongs to a selected feature");
+        var edge = new BackendSettings.Layout(); edge.x = 900; edge.y = -40; edge.scale = 2;
+        var bounds = BackendHud.bounds(edge, 120, 26, 400, 240);
+        check(bounds.x() == 160 && bounds.y() == 0 && bounds.width() == 240 && bounds.height() == 52, "HUD bounds clamp scaled previews");
+        check(bounds.contains(161, 1) && !bounds.contains(100, 100), "HUD hit testing matches drawn preview");
         for (String command : List.of("sh", "skyhanni", "slate_backend"))
             check(!BackendHooks.allowBackendCommand(command), "full backend menu command removed: " + command);
         check(BackendHooks.allowBackendCommand("shresetslayerprofits"), "tracker reset command retained");
+        for (String[] pair : List.of(new String[]{"REVENANT", "HUB"}, new String[]{"TARANTULA", "SPIDER_DEN"},
+                new String[]{"TARANTULA", "CRIMSON_ISLE"}, new String[]{"SVEN", "THE_PARK"}, new String[]{"SVEN", "GALATEA"},
+                new String[]{"SVEN", "HUB"}, new String[]{"VOID", "THE_END"}, new String[]{"INFERNO", "CRIMSON_ISLE"}, new String[]{"VAMPIRE", "THE_RIFT"})) {
+            check(BackendHooks.slayerAreaAllowed(false, true, pair[0], pair[1]), "quest island supports " + pair[0]);
+            check(!BackendHooks.slayerAreaAllowed(false, false, pair[0], pair[1]), "original named-area mode retained");
+            check(!BackendHooks.slayerAreaAllowed(false, true, pair[0], "DUNGEON"), "slayers do not track on unrelated islands");
+        }
+        check(!BackendHooks.slayerAreaAllowed(false, true, "", "CRIMSON_ISLE"), "no active slayer cannot enable drop tracking");
+        check(BackendHooks.slayerAreaAllowed(true, false, "", ""), "original allowed areas remain supported");
         check(SlayerTracker.values().length == 6, "all six original slayer families exposed");
         for (var slayer : SlayerTracker.values()) {
             check(BackendHooks.layoutKey(slayer.displayName()).equals(slayer.displayName()), "stable slayer layout key");
@@ -33,11 +51,17 @@ public final class BackendChecks {
             check(features.stream().filter(BackendCatalog.Feature::tracker).noneMatch(settings::enabled), "trackers opt in");
             var first = settings.layout(SlayerTracker.SVEN.displayName()); first.x = 145; first.y = 71; first.scale = 1.75f;
             var second = settings.layout(SlayerTracker.REVENANT.displayName()); second.x = 33;
+            settings.layout("Deployable Display").x = 75; settings.layout("Deployable Display").scale = 1.4f;
+            settings.layout("Flare Display").x = 275; settings.layout("Flare Display").scale = 0.8f;
             settings.enabled.put(SlayerTracker.SVEN.id(), true);
+            settings.slayerGroundMinimumPrice = 0;
             settings.save(file);
             var loaded = BackendSettings.read(file);
+            check(loaded.slayerQuestIsland && loaded.slayerGroundMinimumPrice == 0, "quest area mode and cheap-drop threshold persist");
             check(loaded.layout(SlayerTracker.SVEN.displayName()).x == 145 && loaded.layout(SlayerTracker.SVEN.displayName()).scale == 1.75f, "position and scale persist");
             check(loaded.layout(SlayerTracker.REVENANT.displayName()).x == 33, "layouts independent");
+            check(loaded.layout("Deployable Display").x == 75 && loaded.layout("Deployable Display").scale == 1.4f, "deployable position and size persist");
+            check(loaded.layout("Flare Display").x == 275 && loaded.layout("Flare Display").scale == .8f, "flare position and size persist separately");
             check(loaded.slayerEnabled(SlayerTracker.SVEN) && !loaded.slayerEnabled(SlayerTracker.REVENANT), "individual toggles persist independently");
             var group = features.stream().filter(feature -> feature.id().equals(SlayerTracker.GROUP_ID)).findFirst().orElseThrow();
             check(loaded.enabled(group), "one enabled slayer keeps upstream backend active");

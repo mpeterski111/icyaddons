@@ -39,9 +39,10 @@ public final class BackendBuilder {
         }
     };
     private record ModuleField(String owner, String name, String descriptor, String moduleClass) { }
+    private record Call(String owner, String name, String descriptor) { }
     private static final Set<String> PATCHED = Set.of(OLD + "/skyhannimodule/LoadedModules", OLD + "/api/event/EventListeners$Listener",
         OLD + "/utils/tracker/SkyHanniTracker", OLD + "/config/ConfigManager",
-        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager");
+        OLD + "/config/commands/CommandRegistrationEvent", OLD + "/config/ConfigGuiManager", OLD + "/data/slayer/SlayerApi");
 
     public static void main(String[] args) throws Exception {
         Path project = Path.of(args[0]), output = Path.of(args[2]);
@@ -109,6 +110,7 @@ public final class BackendBuilder {
                         else if (originalNode.name.endsWith("/ConfigManager")) configHook(originalNode);
                         else if (originalNode.name.endsWith("/CommandRegistrationEvent")) filterConfigCommand(originalNode);
                         else if (originalNode.name.endsWith("/ConfigGuiManager")) redirectConfigMenu(originalNode);
+                        else if (originalNode.name.endsWith("/SlayerApi")) extendSlayerArea(originalNode);
                     }
                     ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                     originalNode.accept(new ClassRemapper(writer, NAMES)); bytes = writer.toByteArray();
@@ -186,28 +188,60 @@ public final class BackendBuilder {
         Map<String, ClassNode> parsed = new HashMap<>();
         for (var item : catalog.getAsJsonArray("features")) {
             var feature = item.getAsJsonObject(); String id = feature.get("id").getAsString();
-            Deque<String> pending = new ArrayDeque<>();
-            for (var module : feature.getAsJsonArray("modules")) pending.add(module.getAsString().replace('.', '/'));
-            Set<String> seen = new HashSet<>();
-            while (!pending.isEmpty()) {
-                String name = pending.removeFirst();
-                if (!seen.add(name) || !entries.containsKey(name + ".class")) continue;
+            Deque<Call> pending = new ArrayDeque<>();
+            for (var module : feature.getAsJsonArray("modules")) {
+                String name = module.getAsString().replace('.', '/');
                 ClassNode type = parsed.computeIfAbsent(name, key -> node(entries.get(key + ".class")));
-                Set<String> references = new LinkedHashSet<>();
-                for (MethodNode method : type.methods) for (var instruction : method.instructions) {
-                    if (instruction instanceof FieldInsnNode field) {
-                        references.add(field.owner);
-                        if (Type.getType(field.desc).getSort() == Type.OBJECT) references.add(Type.getType(field.desc).getInternalName());
-                    } else if (instruction instanceof MethodInsnNode call) references.add(call.owner);
+                type.methods.forEach(method -> pending.add(new Call(name, method.name, method.desc)));
+            }
+            Set<Call> seen = new HashSet<>();
+            Set<String> initialized = new HashSet<>();
+            while (!pending.isEmpty()) {
+                Call call = pending.removeFirst(); String name = call.owner();
+                if (!seen.add(call) || !dependencyClass(name) || !entries.containsKey(name + ".class")) continue;
+                ClassNode type = parsed.computeIfAbsent(name, key -> node(entries.get(key + ".class")));
+                if (initialized.add(name)) {
+                    if (modules.contains(name)) {
+                        if (!keep(name, selected)) result.computeIfAbsent(name, ignored -> new LinkedHashSet<>()).add(id);
+                        // A helper's event handlers produce the state used by its getters.
+                        type.methods.stream().filter(BackendBuilder::handlesEvent)
+                            .forEach(method -> pending.add(new Call(name, method.name, method.desc)));
+                    }
+                    if (type.superName != null && (type.superName.equals("kotlin/jvm/internal/Lambda")
+                        || type.superName.contains("/SuspendLambda") || type.interfaces.stream().anyMatch(i -> i.startsWith("kotlin/jvm/functions/") || i.startsWith("java/util/function/"))))
+                        type.methods.forEach(m -> pending.add(new Call(name, m.name, m.desc)));
+                    pending.add(new Call(name, "<clinit>", "()V"));
                 }
-                for (String reference : references) {
-                    if (!reference.startsWith(OLD + "/features/") || reference.startsWith(OLD + "/features/misc/update/")) continue;
-                    if (modules.contains(reference) && !keep(reference, selected)) result.computeIfAbsent(reference, ignored -> new LinkedHashSet<>()).add(id);
-                    pending.add(reference);
+                MethodNode method = type.methods.stream().filter(m -> m.name.equals(call.name()) && m.desc.equals(call.descriptor())).findFirst().orElse(null);
+                if (method == null) {
+                    if (type.superName != null) pending.add(new Call(type.superName, call.name(), call.descriptor()));
+                    continue;
+                }
+                for (var instruction : method.instructions) {
+                    if (instruction instanceof FieldInsnNode field) {
+                        pending.add(new Call(field.owner, "<clinit>", "()V"));
+                    } else if (instruction instanceof MethodInsnNode invoke) {
+                        pending.add(new Call(invoke.owner, invoke.name, invoke.desc));
+                    } else if (instruction instanceof InvokeDynamicInsnNode dynamic) {
+                        for (Object argument : dynamic.bsmArgs) if (argument instanceof Handle handle)
+                            pending.add(new Call(handle.getOwner(), handle.getName(), handle.getDesc()));
+                    } else if (instruction instanceof LdcInsnNode literal && literal.cst instanceof Type reference && reference.getSort() == Type.OBJECT) {
+                        pending.add(new Call(reference.getInternalName(), "<clinit>", "()V"));
+                    }
                 }
             }
         }
         return result;
+    }
+    private static boolean dependencyClass(String name) {
+        return name.startsWith(OLD + "/") && !name.startsWith(OLD + "/config/")
+            && !name.startsWith(OLD + "/api/event/") && !name.startsWith(OLD + "/skyhannimodule/")
+            && !name.startsWith(OLD + "/test/") && !name.startsWith(OLD + "/features/misc/update/")
+            && !name.equals(OLD + "/SkyHanniMod") && !name.startsWith(OLD + "/SkyHanniMod$")
+            && !name.equals(OLD + "/SkyHanniModLoader");
+    }
+    private static boolean handlesEvent(MethodNode method) {
+        return method.visibleAnnotations != null && method.visibleAnnotations.stream().anyMatch(a -> a.desc.equals("L" + OLD + "/api/event/HandleEvent;"));
     }
     private static void validateConfig(JsonObject catalog, Map<String, byte[]> entries) throws IOException {
         for (var element : catalog.getAsJsonArray("features")) {
@@ -288,6 +322,21 @@ public final class BackendBuilder {
         method.visibleLocalVariableAnnotations = null; method.invisibleLocalVariableAnnotations = null;
         method.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "openSlateSettings", "()V", false));
         method.instructions.add(new InsnNode(Opcodes.RETURN));
+    }
+    private static void extendSlayerArea(ClassNode node) {
+        MethodNode method = node.methods.stream().filter(value -> value.name.equals("updateArea")).findFirst().orElseThrow();
+        for (var instruction : method.instructions.toArray()) if (instruction.getOpcode() == Opcodes.RETURN) {
+            InsnList code = new InsnList();
+            code.add(new FieldInsnNode(Opcodes.GETSTATIC, node.name, "isInCorrectArea", "Z"));
+            code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getActiveType", "()L" + OLD + "/features/slayer/SlayerType;", false));
+            String location = OLD + "/api/hypixelapi/HypixelLocationApi";
+            code.add(new FieldInsnNode(Opcodes.GETSTATIC, location, "INSTANCE", "L" + location + ";"));
+            code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, location, "getIsland", "()L" + OLD + "/data/IslandType;", false));
+            code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "slayerAreaAllowed", "(ZLjava/lang/Object;Ljava/lang/Object;)Z", false));
+            code.add(new FieldInsnNode(Opcodes.PUTSTATIC, node.name, "isInCorrectArea", "Z"));
+            method.instructions.insertBefore(instruction, code);
+        }
     }
     private static void write(JarOutputStream jar, String path, byte[] bytes) throws IOException { JarEntry entry = new JarEntry(path); entry.setTime(0); jar.putNextEntry(entry); jar.write(bytes); jar.closeEntry(); }
     private static void download(String url, Path path) throws Exception {
