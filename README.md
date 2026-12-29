@@ -4,11 +4,13 @@ Compact three-column settings: categories on the left, modules in the middle,
 and the selected module's settings on the right. Click a module name to inspect
 it; use its switch to toggle it. Each column scrolls independently. GUI labels
 are lowercase, while text fields keep the text and capitalization you enter.
-The menu logo uses an ice-blue-to-blue fade, without brackets.
+The menu logo uses an ice-blue-to-blue fade, without brackets. The same fade
+colors the whole chat prefix, including its brackets. A native small font avoids
+scaling down larger glyphs. All nine categories fit in the standard compact menu.
 The new dark icy theme is applied once on upgrade; other themes remain available.
 
 **gui style -> gui style** also supports a local animated GIF background, with
-opacity and dimming controls. Set its path, enable it, then use **reload background**
+opacity and dimming controls, clipped inside the menu panel. Set its path, enable it, then use **reload background**
 after replacing the file. Relative paths start in Minecraft's `config` directory;
 the default is `config/icyaddons/background.gif`. GIFs load away from the render
 thread, play only in the menu, and release their frames and texture when it closes.
@@ -29,6 +31,10 @@ Confirmed local slayer pickups appear in the profit display before batched sack
 reports arrive. The original backend still owns saved totals; early display
 amounts merge with its inventory/sack updates. Drops without an earlier pickup
 packet use the original reporting path.
+Fresh ground loot around your own just-completed boss can also appear immediately
+as a display preview. Nearby competing boss owners disable that early ground
+preview; pickup/sack confirmation remains authoritative. Partial pickups and
+another player collecting the stack are reconciled without adding the loot twice.
 All added HUDs are in `/slate hud`, including deployables, flares, both attribute
 displays, item/chest values, the experiment display and every profit tracker.
 Choose a display in the preview selector, drag to move, scroll to resize, and
@@ -71,8 +77,13 @@ signature from the credited SkyHanni implementation.
 Enable **Chat -> Shift + Right-click Copy**, open chat, then hold Shift and
 right-click a message to copy its full text, including wrapped lines.
 
-Chat messages use `[icyaddons]`, with pink brackets and light blue text (`#55AAFF`).
+Chat messages use `[icyaddons]`, with an ice-blue-to-blue fade across the tag.
 Each module keeps its existing settings and behavior.
+
+**render -> cocoon display** uses SkyHanni's original cocoon names and hatch timer.
+The flare display also rechecks existing nearby flare heads after enabling it,
+using the original SkyHanni detector. Corner toggle notifications now use compact
+cards with a lifetime bar and short fade/slide transitions.
 
 The Fabric mod ID and existing `slate-*` config filenames remain unchanged so
 saved settings, waypoints, tracker data and other integrations continue to load.
