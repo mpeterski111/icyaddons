@@ -111,7 +111,7 @@ public class SlateHudScreen extends CopyableScreen {
     public SlateHudScreen() { this(null); }
 
     public SlateHudScreen(Screen parent) {
-        super(Component.literal("Slate HUD"));
+        super(Component.literal("icyaddons hud"));
         this.parent = parent;
     }
 

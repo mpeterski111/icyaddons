@@ -1,4 +1,11 @@
-# Slate
+# icyaddons
+
+Compact three-column settings: categories on the left, modules in the middle,
+and the selected module's settings on the right. Click a module name to inspect
+it; use its switch to toggle it. Each column scrolls independently. GUI labels
+are lowercase, while text fields keep the text and capitalization you enter.
+The menu logo uses an ice-blue-to-blue fade, without brackets.
+The new dark icy theme is applied once on upgrade; other themes remain available.
 
 Selected original SkyHanni features are bundled with source credits and licenses.
 Use **Inventory** for attribute shards, inventory/chest highlights, item/chest
@@ -30,10 +37,10 @@ list, source, credits and performance limits.
 Client utilities for Hypixel SkyBlock on Minecraft **26.2 and 26.3**, using
 Fabric and Java 25.
 
-- `/slate` opens module settings.
-- `/slate hud` edits HUD positions.
-- `/slate macros` edits chat macros and their bindings.
-- `/pu` and `/pa` remain shortcuts for existing bindings.
+- `/icyaddons` opens module settings.
+- `/icyaddons hud` edits HUD positions.
+- `/icyaddons macros` edits chat macros and their bindings.
+- `/icy`, `/slate`, `/pu` and `/pa` remain shortcuts for existing bindings.
 
 **Dungeon -> Thrower List** replaces Party Kick with Skyblock Thrower List by
 **ivyig**. Use `/stl` (or `/sl`) to manage, check, share, import and export entries.
@@ -57,8 +64,11 @@ signature from the credited SkyHanni implementation.
 Enable **Chat -> Shift + Right-click Copy**, open chat, then hold Shift and
 right-click a message to copy its full text, including wrapped lines.
 
-Chat messages use `[slate]`, with white brackets and light blue text (`#55AAFF`).
+Chat messages use `[icyaddons]`, with pink brackets and light blue text (`#55AAFF`).
 Each module keeps its existing settings and behavior.
+
+The Fabric mod ID and existing `slate-*` config filenames remain unchanged so
+saved settings, waypoints, tracker data and other integrations continue to load.
 
 On the first launch after upgrading, Slate copies existing settings and the
 party kick list into its new config filenames. Original files stay available

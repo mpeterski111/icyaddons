@@ -40,7 +40,9 @@ public final class BrandingChecks {
         checkColors(ChatMessages.format("§c[slate] Something failed"), 0xFF5555);
         checkColors(ChatMessages.grey("§7[slate] Party scan queued."), 0xD3D3D3);
         check(ChatMessages.grey("1/7 (2.10s)").getString().equals("1/7 (2.10s)"), "keep timer chat unchanged");
-        check(ChatMessages.format("[slate] Hello §aok").getString().equals("[slate] Hello ok"), "prefix spacing and legacy body formatting");
+        check(ChatMessages.format("[slate] Hello §aok").getString().equals("[icyaddons] Hello ok"), "prefix spacing and legacy body formatting");
+        checkColors(ChatMessages.format("§c[icyaddons] Something failed"), 0xFF5555);
+        checkColors(ChatMessages.grey("[icyaddons] Party scan queued."), 0xD3D3D3);
         System.out.println("Slate branding and config migration checks passed.");
     }
 
@@ -50,9 +52,10 @@ public final class BrandingChecks {
             for (int i = 0; i < text.length(); i++) colors.add(style.getColor() == null ? null : style.getColor().getValue());
             return Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
-        check(colors.get(0) == 0xFF85C0 && colors.get(6) == 0xFF85C0, "pink brackets");
-        for (int i = 1; i <= 5; i++) check(colors.get(i) == 0x55AAFF, "light blue brand");
-        check(colors.get(8) == bodyColor, "retain body color");
+        int length = com.peter.slate.core.branding.ClientBrand.NAME.length();
+        check(colors.get(0) == 0xFF85C0 && colors.get(length + 1) == 0xFF85C0, "pink brackets");
+        for (int i = 1; i <= length; i++) check(colors.get(i) == 0x55AAFF, "light blue brand");
+        check(colors.get(length + 3) == bodyColor, "retain body color");
     }
 
     private static void check(boolean condition, String description) {

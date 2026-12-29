@@ -46,7 +46,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
     private long copiedUntil;
 
     private SlateConfigScreen(Screen parent) {
-        super(Component.literal("Slate"));
+        super(Component.literal("icyaddons"));
         this.parent = parent;
     }
 
@@ -79,7 +79,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
         screens.getFirst().render(context, virtual(mouseX), virtual(mouseY));
         if (nowMillis() < copiedUntil) {
             graphics.fill(width / 2 - 30, height - 22, width / 2 + 30, height - 6, theme().header);
-            graphics.centeredText(font, "Copied", width / 2, height - 18, theme().text);
+            graphics.centeredText(font, "copied", width / 2, height - 18, theme().text);
         }
     }
 
@@ -104,7 +104,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0) return false;
-        screens.getFirst().mouseScrolled((float) (scrollY * 120));
+        screens.getFirst().mouseScrolled(virtual(mouseX), virtual(mouseY), (float) (scrollY * 120));
         return true;
     }
 
@@ -143,7 +143,10 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
     @Override public KeyNames keyNames() { return adapter.keyNames(); }
     @Override public float deltaSeconds() { return frameSeconds; }
     @Override public long nowMillis() { return System.nanoTime() / 1_000_000; }
-    @Override public void openSettings(GuiModule module) { push(new SettingsScreen(this, module)); }
+    @Override public void openSettings(GuiModule module) {
+        if (screens.peek() instanceof ModernGuiScreen browser) browser.selectModule(module);
+        else push(new SettingsScreen(this, module));
+    }
     @Override public void openThemes() { push(new ThemeBrowserScreen(this)); }
     @Override public void openClientInfo() { push(new ClientInfoScreen(this)); }
     @Override public void save() { adapter.save(); }

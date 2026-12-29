@@ -306,15 +306,16 @@ public final class RagTimerChecks {
         state.acknowledge();
         clock.set(3_000_000_000L);
         var message = RagTimer.confirmChat(state, config);
-        check(message != null && message.getString().equals("[slate] Your ragnarock casted for 497 strength"), "successful cast always prints the requested sentence regardless of removed legacy toggles");
+        check(message != null && message.getString().equals("[icyaddons] Your ragnarock casted for 497 strength"), "successful cast always prints the requested sentence regardless of removed legacy toggles");
         var colors = new java.util.ArrayList<Integer>();
         message.visit((style, text) -> {
             for (int i = 0; i < text.length(); i++) colors.add(style.getColor() == null ? null : style.getColor().getValue());
             return java.util.Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
-        check(colors.get(0) == 0xFF85C0 && colors.get(6) == 0xFF85C0, "Rag chat uses pink brackets");
-        for (int i = 1; i <= 5; i++) check(colors.get(i) == 0x55AAFF, "Rag chat keeps the light-blue brand");
-        for (int i = 8; i < colors.size(); i++) check(colors.get(i) == 0xFFFFFF, "entire Rag chat body is white regardless of buff color");
+        int brandLength = com.peter.slate.core.branding.ClientBrand.NAME.length();
+        check(colors.get(0) == 0xFF85C0 && colors.get(brandLength + 1) == 0xFF85C0, "Rag chat uses pink brackets");
+        for (int i = 1; i <= brandLength; i++) check(colors.get(i) == 0x55AAFF, "Rag chat keeps the light-blue brand");
+        for (int i = brandLength + 3; i < colors.size(); i++) check(colors.get(i) == 0xFFFFFF, "entire Rag chat body is white regardless of buff color");
         check(state.buff() && RagTimer.confirmChat(state, config) == null, "one chat message per confirmed buff");
         check(state.text(true, true).equals("Rag: 10.0s"), "screen renders the countdown rather than the cast message");
 
@@ -335,13 +336,13 @@ public final class RagTimerChecks {
         clock.addAndGet(3_000_000_000L);
         config.castAlertText = "§cMy rag";
         var custom = RagTimer.confirmChat(state, config);
-        check(custom.getString().equals("[slate] My rag 497 strength")
+        check(custom.getString().equals("[icyaddons] My rag 497 strength")
             && custom.getSiblings().getLast().getStyle().getColor().getValue() == 0xFFFFFF, "custom message keeps strength and cannot recolor the white body");
         state.clear();
         state.arm();
         clock.addAndGet(3_000_000_000L);
         config.castAlertText = "";
-        check(RagTimer.confirmChat(state, config).getString().equals("[slate] Your ragnarock casted"), "blank text and missing stats still print a message");
+        check(RagTimer.confirmChat(state, config).getString().equals("[icyaddons] Your ragnarock casted"), "blank text and missing stats still print a message");
     }
 
     private static void strengthTitle() {

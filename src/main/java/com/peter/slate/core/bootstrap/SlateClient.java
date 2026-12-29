@@ -153,7 +153,7 @@ public class SlateClient implements ClientModInitializer {
 
     private void registerCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            var root = dispatcher.register(ClientCommands.literal("slate")
+            var root = dispatcher.register(ClientCommands.literal("icyaddons")
                 .executes(ctx -> {
                     OPEN_REQUESTED.set(true);
                     return 1;
@@ -167,7 +167,7 @@ public class SlateClient implements ClientModInitializer {
                     return 1;
                 }))
             );
-            CommandAliases.register(dispatcher, root, "pu", "pa");
+            CommandAliases.register(dispatcher, root, "icy", "slate", "pu", "pa");
         });
     }
 

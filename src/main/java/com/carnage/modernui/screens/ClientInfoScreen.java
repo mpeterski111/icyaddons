@@ -3,6 +3,7 @@ package com.carnage.modernui.screens;
 import com.carnage.modernui.core.GuiHost;
 import com.carnage.modernui.core.GuiRenderContext;
 import com.carnage.modernui.core.GuiRenderer;
+import com.carnage.modernui.core.CompactRenderer;
 import com.carnage.modernui.core.PortableScreen;
 import com.carnage.modernui.core.UiLayout;
 import com.carnage.modernui.core.Widgets;
@@ -35,19 +36,19 @@ public final class ClientInfoScreen extends PortableScreen {
    public void render(GuiRenderContext context, float mouseX, float mouseY) {
       this.layout();
       Theme theme = context.theme;
-      GuiRenderer renderer = context.renderer;
+      GuiRenderer renderer = new CompactRenderer(context.renderer);
       renderer.background(theme);
       renderer.beginFrame(context.viewport);
       renderer.roundedRect(this.panelX, this.panelY, this.panelW, this.panelH, 6.0F, theme.panel);
       renderer.roundedRect(this.panelX, this.panelY, this.panelW, 22.0F, 6.0F, theme.header);
       renderer.text(context.branding.title, this.panelX + 8.0F, this.panelY + 7.0F, theme.text);
-      renderer.text("ESC back", this.panelX + this.panelW - 52.0F, this.panelY + 7.0F, theme.dim);
+      renderer.text("esc back", this.panelX + this.panelW - 52.0F, this.panelY + 7.0F, theme.dim);
 
       Widgets.badge(renderer, this.panelX + 10.0F, this.panelY + 34.0F, 38.0F,
          context.branding.logoGlyph, theme.accent);
       renderer.text(context.branding.title, this.panelX + 56.0F, this.panelY + 36.0F, theme.text);
       if (!context.branding.version.isEmpty()) {
-         renderer.text("Version " + context.branding.version, this.panelX + 56.0F,
+         renderer.text("version " + context.branding.version, this.panelX + 56.0F,
             this.panelY + 47.0F, theme.dim);
       }
       if (!context.branding.subtitle.isEmpty()) {
@@ -59,18 +60,18 @@ public final class ClientInfoScreen extends PortableScreen {
       int categories = this.host.adapter().categories().size();
       renderer.roundedRect(this.panelX + 10.0F, this.panelY + 84.0F, this.panelW - 20.0F,
          1.0F, 0.5F, 0xFF26262F);
-      renderer.text("Modules: " + modules, this.panelX + 12.0F, this.panelY + 94.0F, theme.text);
-      renderer.text("Categories: " + categories, this.panelX + 12.0F, this.panelY + 106.0F, theme.text);
-      renderer.text("Theme: " + theme.name, this.panelX + 12.0F, this.panelY + 118.0F, theme.text);
+      renderer.text("modules: " + modules, this.panelX + 12.0F, this.panelY + 94.0F, theme.text);
+      renderer.text("categories: " + categories, this.panelX + 12.0F, this.panelY + 106.0F, theme.text);
+      renderer.text("theme: " + theme.name.toLowerCase(java.util.Locale.ROOT), this.panelX + 12.0F, this.panelY + 118.0F, theme.text);
       Widgets.trimmed(renderer,
-         "This panel is the portable presentation shell. Your own client supplies modules, settings, keybinds and persistence through ClientGuiAdapter.",
+         "/icyaddons hud · move and resize displays",
          this.panelX + 12.0F, this.panelY + 140.0F, this.panelW - 24.0F, theme.dim);
 
       float buttonY = this.panelY + this.panelH - 26.0F;
       boolean hover = UiLayout.contains(mouseX, mouseY, this.panelX + 8.0F, buttonY, 70.0F, 16.0F);
       renderer.roundedRect(this.panelX + 8.0F, buttonY, 70.0F, 16.0F, 3.0F,
          hover ? theme.rowHover : theme.row);
-      renderer.text("Back", this.panelX + 15.0F, buttonY + 4.0F, theme.text);
+      renderer.text("back", this.panelX + 15.0F, buttonY + 4.0F, theme.text);
       renderer.endFrame();
    }
 

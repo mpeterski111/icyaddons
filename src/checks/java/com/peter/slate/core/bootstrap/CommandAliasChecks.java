@@ -7,11 +7,11 @@ public final class CommandAliasChecks {
     public static void main(String[] args) throws Exception {
         var dispatcher = new CommandDispatcher<Object>();
         dispatcher.register(literal("pu").executes(context -> 9));
-        var root = dispatcher.register(literal("slate").executes(context -> 1)
+        var root = dispatcher.register(literal("icyaddons").executes(context -> 1)
             .then(literal("hud").executes(context -> 2))
             .then(literal("macros").executes(context -> 3)));
-        CommandAliases.register(dispatcher, root, "pu", "pa");
-        for (String name : new String[]{"slate", "pu", "pa"}) {
+        CommandAliases.register(dispatcher, root, "icy", "slate", "pu", "pa");
+        for (String name : new String[]{"icyaddons", "icy", "slate", "pu", "pa"}) {
             if (dispatcher.execute(name, new Object()) != 1 || dispatcher.execute(name + " hud", new Object()) != 2
                 || dispatcher.execute(name + " macros", new Object()) != 3)
                 throw new AssertionError("Alias lost a subcommand: " + name);

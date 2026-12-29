@@ -16,12 +16,13 @@ public final class GuiStyleConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("slate-gui-style.json");
     private static GuiStyleConfig instance;
 
-    static final int DEFAULT_ACCENT = 0xA991FF;
+    static final int DEFAULT_ACCENT = 0x83CAE2;
     public int accentRgb = DEFAULT_ACCENT;
     public int enabledTextRgb = 0x8EE6A8;
     public String category;
     public String theme;
     public Boolean customAccent;
+    public int layoutVersion;
 
     private GuiStyleConfig() { }
 
@@ -31,6 +32,13 @@ public final class GuiStyleConfig {
                 instance = GSON.fromJson(reader, GuiStyleConfig.class);
             } catch (Exception ignored) { }
             if (instance == null) instance = new GuiStyleConfig();
+            if (instance.layoutVersion < 1) {
+                instance.layoutVersion = 1;
+                instance.theme = "Icy";
+                instance.accentRgb = DEFAULT_ACCENT;
+                instance.customAccent = false;
+                instance.save();
+            }
         }
         return instance;
     }

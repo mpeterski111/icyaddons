@@ -40,7 +40,7 @@ foreach ($target in $targets) {
     }
 
     $jars = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'build\libs') -File `
-        -Filter "slate-mc$($target.Minecraft)-*.jar" |
+        -Filter "icyaddons-mc$($target.Minecraft)-*.jar" |
         Where-Object Name -NotLike '*-sources.jar')
     if ($jars.Count -ne 1) {
         throw "Expected one release JAR for Minecraft $($target.Minecraft)"
@@ -57,7 +57,7 @@ foreach ($name in $checked) {
         $reader = [IO.StreamReader]::new($archive.GetEntry('fabric.mod.json').Open())
         try { $metadata = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
         if ($null -eq $releaseVersion) { $releaseVersion = $metadata.version }
-        if ($releaseVersion -ne $metadata.version -or $name -ne "slate-mc$($metadata.depends.minecraft)-$releaseVersion.jar") {
+        if ($releaseVersion -ne $metadata.version -or $name -ne "icyaddons-mc$($metadata.depends.minecraft)-$releaseVersion.jar") {
             throw "Release filename and metadata mismatch: $name"
         }
         foreach ($nested in $metadata.jars) {
@@ -68,8 +68,8 @@ foreach ($name in $checked) {
 
 # Publish the pair only after both targets pass. The release directory contains just these checked JARs.
 foreach ($name in $checked) { Copy-Item -LiteralPath (Join-Path $stageDir $name) -Destination $releaseDir -Force }
-Get-ChildItem -LiteralPath $releaseDir -File -Filter 'slate-mc*.jar' |
-    Where-Object { $_.Name -notin $checked } |
+Get-ChildItem -LiteralPath $releaseDir -File -Filter '*.jar' |
+    Where-Object { ($_.Name -like 'slate-mc*.jar' -or $_.Name -like 'icyaddons-mc*.jar') -and $_.Name -notin $checked } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName }
 
 Write-Host "Built supported releases in $releaseDir"

@@ -5,14 +5,17 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The five Modern GUI themes exported from Carnage.
+ * The original Modern GUI themes and the compact menu's neutral icy palette.
  *
- * <p>Ember is the default. The order is the order shown by the exported theme
- * browser. Colors are deliberately copied from the source GUI so the shell keeps
- * the same visual identity; names and accents can be replaced by an adapter.</p>
+ * <p>The original palettes remain available alongside the new default.</p>
  */
 public final class ThemeCatalog {
-   public static final String DEFAULT_THEME = "Ember";
+   public static final String DEFAULT_THEME = "Icy";
+
+   private static final Theme ICY = new Theme(
+      "Icy", 0xFF101316, 0xFF101316, 0xFF121619, 0xFF20282E, 0xFF27323A,
+      0xFFE9EDF0, 0xFFA0AAB2, 0xFF83CAE2, 0xFF293F4C, 0x60090E16,
+      0xFF83CAE2, 0xFFB9F1FF, 0xFF0E1821, "\u00a7b");
 
    private static final Theme EMBER = new Theme(
       "Ember", 0xF0140C08, 0xFF1C110A, 0xFF22150D, 0xFF302013, 0xFF3A2414,
@@ -48,6 +51,7 @@ public final class ThemeCatalog {
       themes.add(MIDNIGHT);
       themes.add(CRIMSON);
       themes.add(OCEAN);
+      themes.add(ICY);
       DEFAULTS = Collections.unmodifiableList(themes);
    }
 
@@ -59,7 +63,7 @@ public final class ThemeCatalog {
    }
 
    public static Theme defaultTheme() {
-      return EMBER;
+      return ICY;
    }
 
    public static String[] names(List<Theme> themes) {
@@ -80,6 +84,6 @@ public final class ThemeCatalog {
          }
       }
 
-      return fallback == null ? EMBER : fallback;
+      return fallback == null ? ICY : fallback;
    }
 }

@@ -15,6 +15,7 @@ def checkClasses = [
 	checkRelicSpawnTiming: 'com.peter.slate.dungeons.relic.RelicSpawnClockChecks',
 	checkTeleportSound: 'com.peter.slate.general.etherwarp.TeleportSoundChecks',
 	checkSettingsLayout: 'com.carnage.modernui.SettingsLayoutChecks',
+	checkCompactBrowser: 'com.carnage.modernui.BrowserChecks',
 	checkWarpCooldown: 'com.peter.slate.dungeons.warpcooldown.WarpCooldownChecks',
 	checkStarMobs: 'com.peter.slate.dungeons.starmob.StarMobChecks',
 	checkChatCursor: 'com.peter.slate.general.chat.ChatCursorChecks',
@@ -58,4 +59,14 @@ def checkTasks = checkClasses.collect { taskName, className ->
 
 tasks.named('check') {
 	dependsOn checkTasks
+}
+
+tasks.register('renderGuiPreview', JavaExec) {
+	group = 'verification'
+	description = 'Renders the compact menu offscreen without launching Minecraft.'
+	dependsOn tasks.named('checksClasses')
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.carnage.modernui.BrowserChecks'
+	args file('.gradle/icyaddons-menu.png').absolutePath
+	systemProperty 'java.awt.headless', 'true'
 }

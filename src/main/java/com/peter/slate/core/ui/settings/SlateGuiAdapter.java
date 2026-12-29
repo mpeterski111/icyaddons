@@ -92,10 +92,10 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
         .map(theme -> theme.name.equals("Carnage Default") ? theme.withName("Classic") : theme)
         .toList();
-    private static final Branding BRANDING = new Branding("Slate", "Slate",
+    private static final Branding BRANDING = new Branding("icyaddons", "icyaddons",
         FabricLoader.getInstance().getModContainer("slate").orElseThrow()
             .getMetadata().getVersion().getFriendlyString(),
-        "Dungeon and general utilities", "SL", "slate:icon.png");
+        "dungeon and general utilities", "ic", "slate:icon.png");
 
     private final M4MacroConfig m4 = M4MacroConfig.get();
     private final HideTooltipConfig hide = HideTooltipConfig.get();
@@ -131,7 +131,9 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
     SlateGuiAdapter(Screen screen) { this.screen = screen; }
 
     @Override public Branding branding() { return BRANDING; }
-    @Override public List<String> categories() { return List.of(CATEGORY_NAMES); }
+    @Override public List<String> categories() {
+        return List.of("Dungeon", "Floor 7", "Slayer", "General", "Render", "Cosmetics", "Inventory", "Trackers", "GUI Style");
+    }
     @Override public GuiPreferences preferences() { return preferences; }
     @Override public List<Theme> themes() { return THEMES; }
     @Override public Theme defaultTheme() { return ThemeCatalog.defaultTheme(); }

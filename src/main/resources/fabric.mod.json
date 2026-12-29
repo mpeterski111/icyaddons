@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "slate",
   "version": "${version}",
-  "name": "Slate",
+  "name": "icyaddons",
   "icon": "assets/slate/icon.png",
   "description": "Combined QoL mod for Hypixel SkyBlock: M4Macro, HideTooltip, AutoSS, Autoclicker, Block Break Sound, and FastLeap",
   "authors": ["peter"],
