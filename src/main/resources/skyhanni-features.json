@@ -26,6 +26,18 @@
       "position": "position"
     },
     {
+      "id": "cocoon-display",
+      "name": "Cocoon Display",
+      "kind": "combat",
+      "modules": [
+        "at.hannibal2.skyhanni.features.combat.cocoon.CocoonAPI",
+        "at.hannibal2.skyhanni.features.combat.cocoon.CocoonOverlay"
+      ],
+      "config": "combat.cocoonOverlay",
+      "enabledField": "showCocoonTimerTillHatch",
+      "position": null
+    },
+    {
       "id": "attribute-shard-helper",
       "name": "Attribute Shard Helper",
       "kind": "inventory",

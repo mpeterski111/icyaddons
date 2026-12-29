@@ -33,7 +33,7 @@ public final class BackendArchiveChecks {
                 for (String service : List.of("api.hypixelapi.HypixelLocationApi", "data.ProfileStorageData", "data.ScoreboardData", "data.ItemAddManager", "data.slayer.SlayerApi", "utils.TabListData", "data.model.TabWidget$Companion"))
                     if (!included.contains("at.hannibal2.skyhanni." + service)) throw new AssertionError("Missing shared feature data service: " + service);
                 if (audit.get("selectedRegisteredModules").getAsInt() >= 400) throw new AssertionError("Selective backend unexpectedly enabled unrelated modules");
-                if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 39)
+                if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 41)
                     throw new AssertionError("Selected original feature verification incomplete");
                 try (JarFile source = new JarFile(upstream.toFile())) {
                     String original = "at/hannibal2/skyhanni/data/slayer/SlayerApi.class";
@@ -66,6 +66,7 @@ public final class BackendArchiveChecks {
             try (var modified = new BackendTestLoader(urls.toArray(URL[]::new));
                  var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
                 checkServices(upstream, backend, modified);
+                checkCocoonAndFlare(modified);
                 checkPropertyControls(modified);
                 checkPickupPreview(modified);
                 checkConfigTraversal(backend, modified);
@@ -86,6 +87,19 @@ public final class BackendArchiveChecks {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }
         }
+    }
+    private static void checkCocoonAndFlare(ClassLoader loader) throws Exception {
+        Class<?> event = Class.forName("com.peter.slate.backend.skyhanni.events.entity.update.EntityEquipmentUpdateEvent", false, loader);
+        Class<?> living = Class.forName("net.minecraft.world.entity.LivingEntity", false, loader);
+        Class<?> slot = Class.forName("net.minecraft.world.entity.EquipmentSlot", false, loader);
+        Class<?> item = Class.forName("net.minecraft.world.item.ItemStack", false, loader);
+        event.getConstructor(living, slot, item);
+        Class.forName("com.peter.slate.backend.skyhanni.features.combat.FlareDisplay", false, loader).getMethod("onEntitySpawn", event);
+        Class.forName("com.peter.slate.backend.skyhanni.features.combat.FlareDisplay", false, loader)
+            .getDeclaredMethod("getFlareTypeForTexture", Class.forName("net.minecraft.world.entity.decoration.ArmorStand", false, loader));
+        Class.forName("com.peter.slate.backend.skyhanni.features.combat.cocoon.CocoonAPI", false, loader).getMethod("getVisible");
+        Class.forName("com.peter.slate.backend.skyhanni.features.combat.cocoon.CocoonOverlay", false, loader)
+            .getMethod("onRenderWorld", Class.forName("com.peter.slate.backend.skyhanni.events.minecraft.SkyHanniRenderWorldEvent", false, loader));
     }
     private static void checkPickupHooks(JarFile jar) throws IOException {
         for (var expected : Map.of("SkyHanniTracker", "displayData", "SkyHanniItemTracker", "confirmed").entrySet()) {

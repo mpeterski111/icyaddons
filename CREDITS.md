@@ -1,5 +1,11 @@
 # Credits
 
+- **SkyHanni contributors** — the original cocoon overlay and hatch timer,
+  flare display, profit trackers and selected inventory/combat features are
+  bundled from the credited LGPL-2.1 SkyHanni snapshot. See
+  [integration details](third_party/skyhanni/README.md) and
+  [the packaged notice](src/main/resources/third-party/SkyHanni-Inventory.txt).
+
 - **Noamm9 / NoammAddons contributors** — Auto Blaze Daggers is a Java
   adaptation of their CC0 dagger swap sequence, dagger families and
   attunement state. Slate adds owner/nameplate association and vulnerable-demon

@@ -24,6 +24,7 @@ public final class BackendHooks {
     private static Method moveTo, setScale;
     private static boolean wasOriginalScreen;
     private BackendHooks() { }
+    static boolean ready() { return config != null; }
     public static net.minecraft.network.chat.MutableComponent chatPrefix(Integer bodyColor) {
         return com.peter.slate.general.chat.ChatMessages.prefix().withColor(bodyColor == null ? 0xFFFF55 : bodyColor);
     }
@@ -298,6 +299,7 @@ public final class BackendHooks {
     }
     public static void register() {
         FastSlayerDrops.register();
+        FlareRecovery.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> BackendSettings.get().save());
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             var screen = com.peter.slate.core.compat.MinecraftGuiAccess.screen(minecraft);
