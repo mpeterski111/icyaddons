@@ -31,9 +31,7 @@ import com.peter.slate.general.commandkeybind.CommandKeybind;
 import com.peter.slate.general.freelook.Freelook;
 import com.peter.slate.general.hidetooltip.HideTooltipMod;
 import com.peter.slate.general.notifications.ToggleNotifications;
-import com.peter.slate.general.partykick.KickListManager;
-import com.peter.slate.general.partykick.PartyJoinKicker;
-import com.peter.slate.general.partykick.SlCommand;
+import com.peter.slate.dungeons.throwerlist.ThrowerListIntegration;
 import com.peter.slate.general.slotlocking.SlotLocking;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -76,9 +74,7 @@ public class SlateClient implements ClientModInitializer {
         SlotLocking.register();
         BlockBreakSoundClient.register();
 
-        KickListManager.load();
-        SlCommand.register();
-        PartyJoinKicker.register();
+        ThrowerListIntegration.register();
         TerminalTimes.register();
         LightsHelper.register();
         TermReminder.register();

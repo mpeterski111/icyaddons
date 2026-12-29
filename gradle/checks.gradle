@@ -6,7 +6,7 @@ def checkClasses = [
 	checkSlayerShuriken: 'com.peter.slate.slayer.shuriken.ShurikenChecks',
 	checkBranding: 'com.peter.slate.BrandingChecks',
 	checkSimonSequence: 'com.peter.slate.f7.autoss.SimonSequenceChecks',
-	checkPartyKick: 'com.peter.slate.general.partykick.PartyKickChecks',
+	checkThrowerList: 'com.peter.slate.dungeons.throwerlist.ThrowerListChecks',
 	checkTerminalSplitTiming: 'com.peter.slate.f7.terminaltimes.TerminalSplitTimingChecks',
 	checkDragonSpawnTiming: 'com.peter.slate.f7.dragons.DragonSpawnClockChecks',
 	checkDragonPackets: 'com.peter.slate.f7.dragons.DragonPacketChecks',

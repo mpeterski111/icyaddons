@@ -35,6 +35,12 @@ Fabric and Java 25.
 - `/slate macros` edits chat macros and their bindings.
 - `/pu` and `/pa` remain shortcuts for existing bindings.
 
+**Dungeon -> Thrower List** replaces Party Kick with Skyblock Thrower List by
+**ivyig**. Use `/stl` (or `/sl`) to manage, check, share, import and export entries.
+Auto kick, announced reasons, Party Finder warnings/join confirmation and sounds
+have their original individual controls. The previous Slate kick list is imported
+once and kept on disk. See [credits](CREDITS.md).
+
 **General -> Wither Impact Display** shows the healing cooldown after a confirmed
 shield activation, then **Ready**. Move it in `/slate hud`; size, colors, label,
 milliseconds and ready visibility are configurable. Teleporting during the

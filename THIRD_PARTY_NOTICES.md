@@ -58,3 +58,13 @@ https://github.com/BladeMasterGabe/blade-addons/tree/ca40d031a42ca18a7f095b48187
 The cape textures are Minecraft assets. The expanded catalog uses textures from
 Mojang's texture server identified by the MCProfiles official cape catalog:
 https://mcprofiles.me/capes/official
+
+## Skyblock Thrower List
+
+Slate's Thrower List is the original Skyblock Thrower List 1.1.0 implementation
+by **ivyig**, replacing the previous Party Kick implementation. Its original
+project listing identifies it as MIT licensed:
+https://modrinth.com/project/skyblockthrowerlist
+
+The supplied binary and integration details are in `third_party/stl`; the full
+MIT notice is packaged as `third-party/SkyblockThrowerList.txt`.

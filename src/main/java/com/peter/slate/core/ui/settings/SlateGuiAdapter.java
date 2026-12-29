@@ -21,9 +21,6 @@ import com.peter.slate.dungeons.fastleap.DungeonClass;
 import com.peter.slate.dungeons.fastleap.FastLeapConfig;
 import com.peter.slate.general.hidetooltip.HideTooltipConfig;
 import com.peter.slate.dungeons.m4macro.M4MacroConfig;
-import com.peter.slate.general.partykick.KickListManager;
-import com.peter.slate.general.partykick.PartyJoinKicker;
-import com.peter.slate.general.partykick.PartyKickConfig;
 import com.peter.slate.f7.terminaltimes.TerminalTimes;
 import com.peter.slate.f7.terminaltimes.TerminalTimesConfig;
 import com.carnage.modernui.core.Branding;
@@ -53,10 +50,10 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class SlateGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 5, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {}, {1, 25}, {21}, {11, 23, 24}};
+    private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {}, {1, 25}, {21}, {11, 23, 24}};
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "Slayer", "Render", "GUI Style", "Cosmetics", "Inventory", "Trackers"};
     private static final String[] MODULE_NAMES = {
-        "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
+        "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Thrower List",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
         "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook", "M7 Dragons", "Etherwarp Helper"
@@ -279,6 +276,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.slate.general.chatalerts.CustomChatAlerts.module(screen));
         modules.add(com.peter.slate.general.ragtimer.RagTimer.module(screen));
         modules.add(com.peter.slate.general.witherimpact.WitherImpactDisplay.module(screen));
+        modules.add(com.peter.slate.dungeons.throwerlist.ThrowerListIntegration.module(screen));
         modules.addAll(com.peter.slate.core.backend.BackendModules.modules(screen));
         return modules;
     }
@@ -438,18 +436,6 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
                 if (setting < 6) classMode(card, label, "P" + setting);
                 else toggle(card, label, () -> leap.showLeapMessage, v -> leap.showLeapMessage = v);
             }
-            case 5 -> {
-                if (KickListManager.contains(label)) {
-                    input(card, label, () -> KickListManager.getReason(label),
-                        reason -> {
-                            if (!KickListManager.add(label, reason)) {
-                                var player = Minecraft.getInstance().player;
-                                if (player != null) player.sendSystemMessage(
-                                    com.peter.slate.general.chat.ChatMessages.format("[slate] Could not save the kick list."));
-                            }
-                        }, 256, false);
-                }
-            }
             case 6 -> {
                 if (setting == 0) input(card, label, () -> blockSound.soundId,
                     v -> blockSound.soundId = v, 256, false);
@@ -568,7 +554,6 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
             case 2 -> ss.enabled;
             case 3 -> m4.enabled;
             case 4 -> leap.enabled;
-            case 5 -> PartyKickConfig.get().enabled;
             case 6 -> blockSound.enabled;
             case 7 -> TerminalTimesConfig.get().enabled;
             case 8 -> ChatConfig.get().enabled;
@@ -630,7 +615,6 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
             case 2 -> ss.enabled = enabled;
             case 3 -> m4.enabled = enabled;
             case 4 -> leap.enabled = enabled;
-            case 5 -> PartyJoinKicker.setEnabled(enabled);
             case 6 -> blockSound.enabled = enabled;
             case 7 -> TerminalTimes.setEnabled(enabled);
             case 8 -> { ChatConfig.get().enabled = enabled; ChatConfig.get().save(); }
@@ -672,8 +656,6 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
                 "Others See Turn", "Turn Speed", "SS Skip", "Block Wrong", "Auto Start", "Minimum Turn Ticks", "Show Solver"};
             case 3 -> new String[]{"Keybind"};
             case 4 -> new String[]{"Clear", "Maxor", "Storm", "Goldor", "Necron", "Dragons", "Chat Message"};
-            case 5 -> KickListManager.getAll().isEmpty() ? new String[]{"No players on the kick list"}
-                : KickListManager.getAll().keySet().toArray(String[]::new);
             case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Split Color", "Reset PBs"};
             case 8 -> new String[]{"Shift + Right-click Copy", "Chat cursor"};
             case 10 -> new String[]{"Position", "Color", "Center"};

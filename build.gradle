@@ -109,12 +109,39 @@ tasks.register('checkSkyHanniArchive', JavaExec) {
 }
 tasks.named('check') { dependsOn tasks.named('checkSkyHanniArchive') }
 
+def stlJar = layout.buildDirectory.file('stl/slate-stl.jar')
+def prepareStl = tasks.register('prepareStl', JavaExec) {
+	dependsOn tasks.named('backendToolsClasses')
+	classpath = sourceSets.backendTools.runtimeClasspath
+	mainClass = 'slate.build.StlBuilder'
+	args file('third_party/stl/stl-1.1.0.jar').absolutePath, stlJar.get().asFile.absolutePath
+	inputs.files(fileTree('tools/backend'), file('third_party/stl/stl-1.1.0.jar'))
+	outputs.file stlJar
+}
+dependencies {
+	compileOnly files(stlJar).builtBy(prepareStl)
+	runtimeOnly files(stlJar).builtBy(prepareStl)
+}
+jar {
+	dependsOn prepareStl
+	from({ zipTree(stlJar.get().asFile) })
+}
+tasks.register('checkStlArchive', JavaExec) {
+	group = 'verification'
+	dependsOn tasks.named('jar'), tasks.named('backendToolsClasses')
+	classpath = sourceSets.backendTools.runtimeClasspath + sourceSets.main.runtimeClasspath
+	mainClass = 'slate.build.StlArchiveChecks'
+	args file('third_party/stl/stl-1.1.0.jar').absolutePath, tasks.named('jar').get().archiveFile.get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn tasks.named('checkStlArchive') }
+
 jar {
 	dependsOn tasks.named('prepareSkyHanniBackend')
 	from(backendJar) { into 'META-INF/jars' }
 }
 
 sourcesJar {
+	from('third_party/stl') { into 'third_party/stl' }
 	from('third_party/skyhanni/README.md') { into 'third_party/skyhanni' }
 	from(zipTree('third_party/skyhanni/upstream-source-9.10.0.zip')) { into 'third_party/skyhanni/upstream' }
 	from('tools/backend') { into 'tools/backend' }
