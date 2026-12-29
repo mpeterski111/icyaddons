@@ -33,6 +33,7 @@ public abstract class DungeonTimingPacketMixin {
         if (!(packet instanceof ClientboundBundlePacket)) {
             com.peter.slate.core.backend.FastSlayerDrops.onGamePacket(client, packet);
             DragonTimers.onGamePacket(client, packet);
+            com.peter.slate.slayer.blazedaggers.AutoBlazeDaggers.onGamePacket(client, packet);
             com.peter.slate.slayer.sven.SvenHelper.onGamePacket(client, packet);
             com.peter.slate.general.ragtimer.RagTimer.onGamePacket(client, packet);
             com.peter.slate.general.witherimpact.WitherImpactDisplay.onGamePacket(client, packet);

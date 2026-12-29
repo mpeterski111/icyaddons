@@ -1,5 +1,12 @@
 # Third-party notices
 
+Auto Blaze Daggers adapts NoammAddons' CC0 1.0 Universal
+`AutoBlazeDagger`, `Dagger`, `HellionShield` and inventory-lore initialization
+at revision `3b373571f4dfdca32e6bb389753cfe7065d0f33f`.
+Original source and port differences are in `third_party/noamm-blaze`.
+The complete notice and CC0 legal code are packaged as
+`third-party/Noamm-BlazeDaggers.txt`.
+
 SkyHanni's original inventory, deployable, Slayer-drop and profit-tracker
 implementations are bundled from release 9.10.0, source revision
 `d7b54f35f2b73673e173a33a7d4aa4d4162bed30` (copyright SkyHanni contributors,

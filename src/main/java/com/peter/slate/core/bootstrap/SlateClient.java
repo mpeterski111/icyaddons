@@ -98,6 +98,7 @@ public class SlateClient implements ClientModInitializer {
         com.peter.slate.slayer.sven.SvenHelper.register();
         com.peter.slate.slayer.miniboss.SlayerMinibossEsp.register();
         com.peter.slate.slayer.bossesp.SlayerBossEsp.register();
+        com.peter.slate.slayer.blazedaggers.AutoBlazeDaggers.register();
         com.peter.slate.slayer.bossspawn.SlayerBossSpawned.register();
 
         fastLeapConfig = FastLeapConfig.load();

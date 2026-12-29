@@ -10,6 +10,7 @@ import com.peter.slate.dungeons.starmob.StarMobRenderTypes;
 import com.peter.slate.general.input.ToggleKey;
 import com.peter.slate.general.notifications.ToggleNotifications;
 import com.peter.slate.slayer.common.SlayerBossNames;
+import com.peter.slate.slayer.common.BlazeAttunement;
 import com.peter.slate.slayer.common.SlayerHighlightStyle;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -20,6 +21,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -30,18 +33,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Plain body highlights: no possession, phase or attack prediction. */
+/** Shared slayer body highlights and server-confirmed Blaze shield/ownership observations. */
 public final class SlayerBossEsp {
-    private record Target(LivingEntity body, LivingEntity tag, SlayerBossNames.Family family) { }
+    private record Target(LivingEntity body, Entity tag, SlayerBossNames.Family family) { }
     private static ClientLevel level;
     private static List<Target> targets = List.of();
+    private static List<BlazeTargets.Target> blazes = List.of();
     private static int scanTick;
 
     private SlayerBossEsp() { }
 
     public static void register() {
         var key = new ToggleKey();
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
             var config = BossEspConfig.get();
             boolean down = config.toggleKeyCode != -1 && MinecraftVersionCompat.isKeyDown(client, config.toggleKeyCode);
             if (key.update(down, client.isWindowActive() && MinecraftGuiAccess.screen(client) == null)) {
@@ -60,10 +64,10 @@ public final class SlayerBossEsp {
         reset();
     }
 
-    private static void reset() { targets = List.of(); level = null; scanTick = 0; }
+    private static void reset() { targets = List.of(); blazes = List.of(); level = null; scanTick = 0; }
 
     private static boolean active(Minecraft client) {
-        if (!BossEspConfig.get().enabled || client.player == null || client.level == null || !client.player.isAlive()) return false;
+        if (client.player == null || client.level == null || !client.player.isAlive()) return false;
         var sidebar = client.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
         return sidebar != null && SlayerBossNames.plain(sidebar.getDisplayName()).toUpperCase(Locale.ROOT).contains("SKYBLOCK");
     }
@@ -78,35 +82,56 @@ public final class SlayerBossEsp {
         return SlayerBossNames.bodyType(family, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath());
     }
 
-    private static Vec3 namePosition(LivingEntity entity) {
-        if (entity instanceof ArmorStand) return entity.position();
+    private static Vec3 namePosition(Entity entity) {
+        if (!(entity instanceof LivingEntity) || entity instanceof ArmorStand) return entity.position();
         var box = entity.getBoundingBox();
         return new Vec3(box.getCenter().x, box.maxY, box.getCenter().z);
     }
 
+    private static net.minecraft.network.chat.Component name(Entity entity) {
+        return entity instanceof Display.TextDisplay display ? display.getText() : entity.getCustomName();
+    }
+
     private static void tick(Minecraft client) {
         if (client.level != level) { reset(); level = client.level; }
-        if (!active(client)) { targets = List.of(); scanTick = 0; return; }
-        if (scanTick++ % 4 != 0) return;
         var config = BossEspConfig.get();
-        var nearby = client.level.getEntitiesOfClass(LivingEntity.class, client.player.getBoundingBox().inflate(config.range),
-            entity -> !entity.isRemoved() && entity.isAlive());
-        var bodies = nearby.stream().filter(entity -> body(client, entity)).toList();
-        var owners = nearby.stream().filter(LivingEntity::hasCustomName)
-            .map(entity -> new BossAssociation.Owner(namePosition(entity), SlayerBossNames.owner(entity.getCustomName())))
+        boolean trackBlazes = config.autoBlazeDaggers || (config.enabled && config.blazeAttunements);
+        if (!active(client) || (!config.enabled && !trackBlazes)) {
+            targets = List.of(); blazes = List.of(); scanTick = 0; return;
+        }
+        boolean scanOthers = config.enabled && scanTick++ % 4 == 0;
+        if (!trackBlazes && !scanOthers) return;
+        double range = config.enabled ? config.range : 16;
+        var nearby = client.level.getEntities(client.player, client.player.getBoundingBox().inflate(range + 3),
+            entity -> !entity.isRemoved() && (entity instanceof LivingEntity living && living.isAlive()
+                || entity instanceof Display.TextDisplay));
+        var bodies = nearby.stream().filter(entity -> entity instanceof LivingEntity living && body(client, living))
+            .map(entity -> (LivingEntity) entity).toList();
+        var labels = nearby.stream().filter(entity -> name(entity) != null).toList();
+        if (trackBlazes) {
+            var shapes = bodies.stream().map(entity -> new BlazeTargets.Body(
+                new BossAssociation.Body(entity.getId(), entity.getBoundingBox()),
+                BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath())).toList();
+            blazes = BlazeTargets.scan(shapes, labels.stream()
+                .map(entity -> new BlazeTargets.Label(entity.getId(), namePosition(entity), name(entity))).toList());
+        } else blazes = List.of();
+        if (!config.enabled) { targets = List.of(); return; }
+        if (!scanOthers) return;
+        var owners = labels.stream()
+            .map(entity -> new BossAssociation.Owner(namePosition(entity), SlayerBossNames.owner(name(entity))))
             .filter(owner -> owner.name() != null).toList();
         Map<Integer, Target> found = new HashMap<>();
-        for (var tag : nearby) {
-            if (!tag.hasCustomName()) continue;
-            var kind = SlayerBossNames.classify(tag.getCustomName());
+        for (var tag : labels) {
+            var kind = SlayerBossNames.classify(name(tag));
             if (kind == null) continue;
+            if (kind == SlayerBossNames.Family.BLAZE && config.blazeAttunements) continue;
             Vec3 position = namePosition(tag);
             if (config.onlyYourBoss && !BossAssociation.owned(position, owners, client.player.getGameProfile().name())) continue;
-            if (body(client, tag) && family(tag, kind)) {
-                found.put(tag.getId(), new Target(tag, tag, kind));
+            if (tag instanceof LivingEntity living && body(client, living) && family(living, kind)) {
+                found.put(tag.getId(), new Target(living, tag, kind));
                 continue;
             }
-            if (!(tag instanceof ArmorStand)) continue;
+            if (!(tag instanceof ArmorStand) && !(tag instanceof Display.TextDisplay)) continue;
             var candidates = bodies.stream().filter(entity -> family(entity, kind))
                 .map(entity -> new BossAssociation.Body(entity.getId(), entity.getBoundingBox())).toList();
             int id = BossAssociation.body(position, candidates);
@@ -116,40 +141,76 @@ public final class SlayerBossEsp {
         targets = List.copyOf(found.values());
     }
 
+    public static boolean hasBlazeTargets() {
+        return level == Minecraft.getInstance().level && !blazes.isEmpty();
+    }
+
+    public static BlazeAttunement blazeShield(int entity, boolean onlyYourBoss) {
+        var client = Minecraft.getInstance();
+        if (!hasBlazeTargets() || client.player == null) return null;
+        return BlazeTargets.select(liveBlazes(client), client.player.getGameProfile().name(), onlyYourBoss).stream()
+            .filter(target -> target.body() == entity).map(BlazeTargets.Target::shield)
+            .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private static List<BlazeTargets.Target> liveBlazes(Minecraft client) {
+        return blazes.stream().filter(target -> {
+            Entity tag = client.level.getEntity(target.label());
+            return client.level.getEntity(target.body()) instanceof LivingEntity living && body(client, living)
+                && tag != null && !tag.isRemoved() && BlazeTargets.kind(name(tag)) == target.kind();
+        }).toList();
+    }
+
     private static void render(LevelRenderContext context) {
         var client = Minecraft.getInstance();
-        if (!active(client) || client.level != level || MinecraftGuiAccess.hudHidden(client)) return;
+        if (!BossEspConfig.get().enabled || !active(client) || client.level != level || MinecraftGuiAccess.hudHidden(client)) return;
         var camera = context.levelState().cameraRenderState;
         if (camera == null || !camera.initialized) return;
         var config = BossEspConfig.get();
-        var style = SlayerHighlightStyle.from(config.style);
-        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         for (var target : targets) {
             var entity = target.body;
-            if (!body(client, entity) || target.tag.isRemoved() || !target.tag.isAlive()
-                || SlayerBossNames.classify(target.tag.getCustomName()) != target.family
+            if (target.family == SlayerBossNames.Family.BLAZE && config.blazeAttunements) continue;
+            if (!body(client, entity) || target.tag.isRemoved()
+                || SlayerBossNames.classify(name(target.tag)) != target.family
                 || entity.distanceToSqr(client.player) > config.range * config.range) continue;
-            var box = entity.getBoundingBox().move(entity.getPosition(partial).subtract(entity.position())).inflate(config.boxPadding)
-                .move(-camera.pos.x, -camera.pos.y, -camera.pos.z);
-            if (style.filled && config.fillOpacity > 0) {
-                int color = SlayerHighlightStyle.fillColor(config.colorRgb, config.fillOpacity);
-                context.submitNodeCollector().submitCustomGeometry(context.poseStack(), StarMobRenderTypes.FILLED,
-                    (matrix, vertices) -> StarMobBoxes.fillVisible(matrix, vertices, box, color));
-            }
-            if (style.outline) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), StarMobRenderTypes.OUTLINE,
-                (matrix, vertices) -> {
-                    StarMobBoxes.outline(matrix, vertices, box, 0xFF000000, (float) config.lineWidth + 2);
-                    StarMobBoxes.outline(matrix, vertices, box, 0xFF000000 | config.colorRgb, (float) config.lineWidth);
-                });
+            draw(context, client, entity, config.colorRgb);
         }
+        if (config.blazeAttunements) for (var target : BlazeTargets.select(liveBlazes(client),
+            client.player.getGameProfile().name(), config.onlyYourBoss)) {
+            if (client.level.getEntity(target.body()) instanceof LivingEntity entity
+                && entity.distanceToSqr(client.player) <= config.range * config.range) {
+                draw(context, client, entity, target.shield() == null ? config.colorRgb : target.shield().color);
+            }
+        }
+    }
+
+    private static void draw(LevelRenderContext context, Minecraft client, LivingEntity entity, int rgb) {
+        var config = BossEspConfig.get();
+        var style = SlayerHighlightStyle.from(config.style);
+        var camera = context.levelState().cameraRenderState;
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var box = entity.getBoundingBox().move(entity.getPosition(partial).subtract(entity.position())).inflate(config.boxPadding)
+            .move(-camera.pos.x, -camera.pos.y, -camera.pos.z);
+        if (style.filled && config.fillOpacity > 0) {
+            int color = SlayerHighlightStyle.fillColor(rgb, config.fillOpacity);
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), StarMobRenderTypes.FILLED,
+                (matrix, vertices) -> StarMobBoxes.fillVisible(matrix, vertices, box, color));
+        }
+        if (style.outline) context.submitNodeCollector().submitCustomGeometry(context.poseStack(), StarMobRenderTypes.OUTLINE,
+            (matrix, vertices) -> {
+                StarMobBoxes.outline(matrix, vertices, box, 0xFF000000, (float) config.lineWidth + 2);
+                StarMobBoxes.outline(matrix, vertices, box, 0xFF000000 | rgb, (float) config.lineWidth);
+            });
     }
 
     public static GuiModule module(Screen parent) {
         var config = BossEspConfig.get();
-        var module = new GuiModule("slayer-boss-esp", "Slayer Boss ESP", "Highlights slayer bosses through walls without phase tracking.",
+        var module = new GuiModule("slayer-boss-esp", "Slayer Boss ESP", "Highlights slayer bosses; Blaze colors show the vulnerable target's attunement.",
             "Slayer", false, () -> config.enabled, SlayerBossEsp::setEnabled);
         module.add(new GuiSetting.Toggle("own", "Only your boss", () -> config.onlyYourBoss,
             value -> { config.onlyYourBoss = value; config.save(); targets = List.of(); scanTick = 0; }));
+        module.add(new GuiSetting.Toggle("blaze-attunement", "Blaze demon / attunement highlight", () -> config.blazeAttunements,
+            value -> { config.blazeAttunements = value; config.save(); targets = List.of(); scanTick = 0; }));
         module.add(new GuiSetting.Mode("style", "Style", SlayerHighlightStyle.LABELS, () -> config.style,
             value -> { config.style = value; config.save(); }));
         module.add(new GuiSetting.Color("color", "Color", () -> 0xFF000000 | config.colorRgb,

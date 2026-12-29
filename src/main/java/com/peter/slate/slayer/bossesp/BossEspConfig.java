@@ -15,6 +15,10 @@ public final class BossEspConfig {
     private static BossEspConfig instance;
     public boolean enabled;
     public boolean onlyYourBoss = true;
+    public boolean blazeAttunements = true;
+    public boolean autoBlazeDaggers;
+    public boolean daggerOnlyYourBoss = true;
+    public int daggerSwapDelay = 100;
     public int colorRgb = 0x55FF55;
     public double lineWidth = 4;
     public double boxPadding = 0.18;
@@ -38,6 +42,7 @@ public final class BossEspConfig {
     }
 
     void normalize() {
+        daggerSwapDelay = Math.clamp(daggerSwapDelay, 0, 300);
         colorRgb &= 0xFFFFFF;
         lineWidth = Double.isFinite(lineWidth) ? Math.clamp(lineWidth, 1, 10) : 4;
         boxPadding = Double.isFinite(boxPadding) ? Math.clamp(boxPadding, 0.04, 0.5) : 0.18;

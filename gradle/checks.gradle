@@ -3,6 +3,7 @@ def checkClasses = [
 	checkSkyHanniControls: 'com.peter.slate.core.backend.BackendChecks',
 	checkSlayerPickups: 'com.peter.slate.core.backend.PickupLedgerChecks',
 	checkSlayerBossEsp: 'com.peter.slate.slayer.bossesp.BossEspChecks',
+	checkBlazeTargets: 'com.peter.slate.slayer.bossesp.BlazeTargetChecks',
 	checkSlayerShuriken: 'com.peter.slate.slayer.shuriken.ShurikenChecks',
 	checkBranding: 'com.peter.slate.BrandingChecks',
 	checkSimonSequence: 'com.peter.slate.f7.autoss.SimonSequenceChecks',
