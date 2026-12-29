@@ -5,8 +5,15 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import com.peter.slate.slayer.common.SlayerBossNames;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.*;
@@ -21,6 +28,13 @@ public final class FastSlayerDrops {
     private static Object world, profile;
     private static long joined;
     private static boolean failed;
+    private record GroundWindow(Object tracker, Vec3 position, long time) { }
+    private static final GroundPickupLedger GROUND = new GroundPickupLedger();
+    private static GroundWindow groundWindow;
+    private static Vec3 ownBoss;
+    private static long ownBossSeen;
+    private static boolean contested;
+    private static int bossScan;
     private static final Map<Object, Boolean> SLAYER_TRACKERS = Collections.synchronizedMap(new WeakHashMap<>());
     private FastSlayerDrops() { }
 
@@ -33,6 +47,8 @@ public final class FastSlayerDrops {
             for (Object tracker : RECEIPTS.expire()) refresh(tracker);
             long now = System.nanoTime();
             SEEN.values().removeIf(stamp -> now - stamp.time() >= 2_000_000_000L);
+            GROUND.expire(now);
+            observeGround(client, now);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { reset(); world = profile = null; });
     }
@@ -40,9 +56,22 @@ public final class FastSlayerDrops {
     private static void reset() {
         for (Object tracker : RECEIPTS.clear()) refresh(tracker);
         SEEN.clear();
+        GROUND.clear(); groundWindow = null; ownBoss = null; ownBossSeen = 0; contested = false; bossScan = 0;
     }
 
     public static void onGamePacket(Minecraft client, Packet<?> packet) {
+        if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()
+            && chat.content().getString().replaceAll("(?i)§[0-9a-fk-or]", "").strip().equals("SLAYER QUEST COMPLETE!"))
+            completed(client);
+        if (packet instanceof ClientboundTakeItemEntityPacket taken && client.player != null
+            && taken.getPlayerId() != client.player.getId()) {
+            var ground = GROUND.consume(taken.getItemId(), taken.getAmount());
+            if (ground != null) {
+                RECEIPTS.retract(ground.tracker(), ground.item(), ground.amount());
+                refresh(ground.tracker());
+            }
+            return;
+        }
         if (!(packet instanceof ClientboundTakeItemEntityPacket pickup) || failed || client.player == null || client.level == null
             || pickup.getPlayerId() != client.player.getId() || pickup.getAmount() <= 0) return;
         if (!(client.level.getEntity(pickup.getItemId()) instanceof ItemEntity entity) || entity.isRemoved()
@@ -65,8 +94,62 @@ public final class FastSlayerDrops {
                 && now - previous.time() < 2_000_000_000L) return;
             if (SEEN.size() >= 1024) SEEN.clear();
             SEEN.put(pickup.getItemId(), new PacketStamp(stack.getCount(), amount, now));
-            if (RECEIPTS.pickup(tracker, item, amount)) refresh(tracker);
+            var ground = GROUND.get(pickup.getItemId());
+            int covered = ground != null && ground.tracker() == tracker && ground.item().equals(item)
+                ? Math.min(amount, ground.amount()) : 0;
+            if (covered > 0) GROUND.consume(pickup.getItemId(), covered);
+            if (RECEIPTS.pickup(tracker, item, amount - covered)) refresh(tracker);
         } catch (ReflectiveOperationException | RuntimeException error) { disable(error); }
+    }
+
+    private static void completed(Minecraft client) {
+        long now = System.nanoTime();
+        if (failed || access == null || ownBoss == null || contested || now - ownBossSeen > 2_000_000_000L
+            || client.level != world || client.player == null) return;
+        try {
+            if (!access.active()) return;
+            Object tracker = access.tracker.invoke(access.slayer);
+            if (tracker != null && BackendHooks.trackerEnabled((String)access.name.invoke(tracker)))
+                groundWindow = new GroundWindow(tracker, ownBoss, now);
+        } catch (ReflectiveOperationException | RuntimeException error) { disable(error); }
+    }
+
+    private static void observeGround(Minecraft client, long now) {
+        if (failed || client.player == null || client.level == null || !BackendHooks.ready()) return;
+        var feature = BackendCatalog.features().stream().filter(value -> value.id().equals(SlayerTracker.GROUP_ID)).findFirst().orElse(null);
+        if (feature == null || !BackendHooks.enabled(feature)) return;
+        try {
+            if (access == null) access = new Access();
+            if (!access.active()) return;
+            if (bossScan++ % 4 == 0) {
+                List<Entity> owners = client.level.getEntities(client.player, client.player.getBoundingBox().inflate(48),
+                    entity -> !entity.isRemoved() && (entity instanceof ArmorStand || entity instanceof Display.TextDisplay));
+                String local = client.player.getGameProfile().name();
+                var own = owners.stream().filter(entity -> local.equalsIgnoreCase(owner(entity))).findFirst().orElse(null);
+                if (own != null) {
+                    ownBoss = own.position(); ownBossSeen = now;
+                    contested = owners.stream().anyMatch(entity -> owner(entity) != null && !local.equalsIgnoreCase(owner(entity))
+                        && entity.position().distanceToSqr(ownBoss) < 100);
+                }
+            }
+            GroundWindow window = groundWindow;
+            if (window == null || now - window.time() > 3_000_000_000L) { groundWindow = null; return; }
+            if (access.tracker.invoke(access.slayer) != window.tracker()) { groundWindow = null; return; }
+            double age = (now - window.time()) / 50_000_000.0;
+            for (ItemEntity entity : client.level.getEntitiesOfClass(ItemEntity.class, new AABB(window.position(), window.position()).inflate(8),
+                item -> !item.isRemoved() && item.getOwner() == null && !item.getItem().isEmpty() && item.tickCount <= age + 6)) {
+                ItemStack stack = entity.getItem();
+                String item = (String)access.itemName.invoke(access.itemUtils, stack);
+                if (item == null || !(boolean)access.allowed.invoke(access.slayer, item)) continue;
+                int added = GROUND.observe(entity.getId(), window.tracker(), item, stack.getCount(), now);
+                if (RECEIPTS.pickup(window.tracker(), item, added)) refresh(window.tracker());
+            }
+        } catch (ReflectiveOperationException | RuntimeException error) { disable(error); }
+    }
+
+    private static String owner(Entity entity) {
+        var name = entity instanceof Display.TextDisplay display ? display.getText() : entity.getCustomName();
+        return SlayerBossNames.owner(name);
     }
 
     /** Called after the original tracker has accepted a real inventory/sack addition. */

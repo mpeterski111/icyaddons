@@ -68,6 +68,10 @@ final class PickupLedger {
 
     synchronized void clear(Object tracker) { pending.remove(tracker); confirmed.remove(tracker); }
 
+    synchronized void retract(Object tracker, String item, int amount) {
+        if (tracker != null && item != null && amount > 0) consume(pending, tracker, item, amount, PENDING_LIFETIME);
+    }
+
     private void prune(Map<Object, Map<String, Deque<Receipt>>> source, long lifetime, Set<Object> dirty) {
         long now = clock.getAsLong();
         source.entrySet().removeIf(tracker -> {

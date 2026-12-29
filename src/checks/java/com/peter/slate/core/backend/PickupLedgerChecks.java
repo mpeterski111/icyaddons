@@ -35,7 +35,33 @@ public final class PickupLedgerChecks {
         check(ledger.pickup(blaze, "DERELICT_ASHE", 10), "old inventory confirmation cannot hide a new pickup indefinitely");
         ledger.pickup(spider, "TARANTULA_WEB", 10); ledger.clear(blaze);
         check(ledger.snapshot(blaze).isEmpty() && amount(ledger, spider, "TARANTULA_WEB") == 10, "reset clears only its tracker previews");
+        checkGroundDrops();
         System.out.println("Early pickup quantity, reverse packet order, split/batched reports, edits, expiry and reset checks passed.");
+    }
+    private static void checkGroundDrops() {
+        var time = new AtomicLong();
+        var receipts = new PickupLedger(time::get);
+        var ground = new GroundPickupLedger();
+        Object tracker = new Object();
+        int observed = ground.observe(12, tracker, "DERELICT_ASHE", 100, time.get());
+        check(observed == 100 && receipts.pickup(tracker, "DERELICT_ASHE", observed), "ground stack appears immediately");
+        check(ground.observe(12, tracker, "DERELICT_ASHE", 100, time.get()) == 0, "repeated ground scans cannot count the same entity twice");
+        var partial = ground.consume(12, 60);
+        check(partial.amount() == 60 && ground.get(12).amount() == 40, "partial pickup uses the existing ground preview");
+        receipts.confirm(tracker, "DERELICT_ASHE", 60, false);
+        check(amount(receipts, tracker, "DERELICT_ASHE") == 40, "partial authoritative update replaces only its covered quantity");
+        check(ground.observe(12, tracker, "DERELICT_ASHE", 40, time.get()) == 0, "remaining entity stack is not a new drop");
+        ground.consume(12, 40); receipts.confirm(tracker, "DERELICT_ASHE", 40, false);
+        check(amount(receipts, tracker, "DERELICT_ASHE") == 0 && ground.get(12) == null, "full confirmation leaves no extra profit");
+        receipts.pickup(tracker, "TARANTULA_WEB", ground.observe(14, tracker, "TARANTULA_WEB", 20, time.get()));
+        var other = ground.consume(14, 20); receipts.retract(other.tracker(), other.item(), other.amount());
+        check(amount(receipts, tracker, "TARANTULA_WEB") == 0, "another player taking the item retracts the uncollected preview");
+        receipts.confirm(tracker, "WOLF_TOOTH", 16, false);
+        check(!receipts.pickup(tracker, "WOLF_TOOTH", ground.observe(16, tracker, "WOLF_TOOTH", 16, time.get())), "confirmation before ground metadata stays deduplicated");
+        time.set(10_000_000_000L); ground.expire(time.get());
+        check(ground.get(16) == null, "old entity IDs expire");
+        ground.observe(16, tracker, "WOLF_TOOTH", 8, time.get()); ground.clear();
+        check(ground.get(16) == null, "world/profile reset clears entity coverage");
     }
     private static int amount(PickupLedger ledger, Object tracker, String item) { return ledger.snapshot(tracker).getOrDefault(item, 0); }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
