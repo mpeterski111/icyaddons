@@ -184,6 +184,19 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
                         value -> { invincibility.titleScale = (float) value; invincibility.save(); }));
                     action(card, "Move Proc Title", () -> MinecraftGuiAccess.setScreen(Minecraft.getInstance(), SlateHudScreen.invincibility(screen, true)));
                 }
+                if (index == 21) {
+                    toggle(card, "Animated background", () -> style.backgroundEnabled,
+                        value -> { style.backgroundEnabled = value; style.save(); });
+                    input(card, "Background GIF file", () -> style.backgroundFile == null ? "" : style.backgroundFile,
+                        value -> { style.backgroundFile = value; style.save(); }, 512, false);
+                    number(card, "Background opacity", 0, 100, () -> Math.round(style.backgroundOpacity * 100),
+                        value -> { style.backgroundOpacity = value / 100F; style.save(); }, "%");
+                    number(card, "Background dimming", 0, 100, () -> Math.round(style.backgroundDim * 100),
+                        value -> { style.backgroundDim = value / 100F; style.save(); }, "%");
+                    action(card, "Reload background", () -> {
+                        if (screen instanceof SlateConfigScreen config) config.reloadBackground();
+                    });
+                }
                 modules.add(card);
             }
         }

@@ -20,17 +20,25 @@ final class SlateGuiRenderer implements GuiRenderer {
     private final int height;
     private final CopyableText copyableText = new CopyableText();
     private boolean settingsFont;
+    private final com.peter.slate.core.ui.background.MenuBackground background;
     private static final FontDescription SETTINGS_FONT = new FontDescription.Resource(Identifier.parse("slate:module_settings"));
 
     SlateGuiRenderer(GuiGraphicsExtractor graphics, Font font, int width, int height) {
+        this(graphics, font, width, height, null);
+    }
+
+    SlateGuiRenderer(GuiGraphicsExtractor graphics, Font font, int width, int height,
+                     com.peter.slate.core.ui.background.MenuBackground background) {
         this.graphics = graphics;
         this.font = font;
         this.width = width;
         this.height = height;
+        this.background = background;
     }
 
     @Override public void background(Theme theme) {
         graphics.fill(0, 0, width, height, theme.background);
+        if (background != null) background.render(graphics, width, height);
     }
 
     @Override public void beginFrame(GuiViewport viewport) {

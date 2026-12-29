@@ -16,6 +16,7 @@ def checkClasses = [
 	checkTeleportSound: 'com.peter.slate.general.etherwarp.TeleportSoundChecks',
 	checkSettingsLayout: 'com.carnage.modernui.SettingsLayoutChecks',
 	checkCompactBrowser: 'com.carnage.modernui.BrowserChecks',
+	checkGifBackground: 'com.peter.slate.core.ui.background.GifBackgroundChecks',
 	checkWarpCooldown: 'com.peter.slate.dungeons.warpcooldown.WarpCooldownChecks',
 	checkStarMobs: 'com.peter.slate.dungeons.starmob.StarMobChecks',
 	checkChatCursor: 'com.peter.slate.general.chat.ChatCursorChecks',

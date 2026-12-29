@@ -39,6 +39,8 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
     private final Screen parent;
     private final Deque<PortableScreen> screens = new ArrayDeque<>();
     private final ClientGuiAdapter adapter = new SlateGuiAdapter(this);
+    private final com.peter.slate.core.ui.background.MenuBackground background =
+        new com.peter.slate.core.ui.background.MenuBackground(this::status);
     private GuiViewport viewport;
     private GuiRenderer renderer;
     private long lastFrame;
@@ -74,7 +76,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
         long now = System.nanoTime();
         frameSeconds = lastFrame == 0 ? 0 : Math.min(0.05f, (now - lastFrame) / 1_000_000_000f);
         lastFrame = now;
-        renderer = new SlateGuiRenderer(graphics, font, width, height);
+        renderer = new SlateGuiRenderer(graphics, font, width, height, background);
         var context = new GuiRenderContext(renderer, viewport, theme(), adapter.branding(), keyNames(), frameSeconds);
         screens.getFirst().render(context, virtual(mouseX), virtual(mouseY));
         if (nowMillis() < copiedUntil) {
@@ -130,6 +132,8 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+    @Override public void removed() { background.close(); }
+    public void reloadBackground() { background.close(); }
     @Override public void onClose() { close(); }
     @Override public GuiRenderer renderer() { return renderer; }
     @Override public GuiViewport viewport() { return viewport; }
@@ -171,6 +175,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
     }
 
     @Override public void close() {
+        background.close();
         while (!screens.isEmpty()) screens.pop().onClosed();
         save();
         MinecraftGuiAccess.setScreen(minecraft, parent);

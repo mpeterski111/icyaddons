@@ -23,6 +23,10 @@ public final class GuiStyleConfig {
     public String theme;
     public Boolean customAccent;
     public int layoutVersion;
+    public boolean backgroundEnabled;
+    public String backgroundFile = "icyaddons/background.gif";
+    public float backgroundOpacity = 0.85F;
+    public float backgroundDim = 0.4F;
 
     private GuiStyleConfig() { }
 

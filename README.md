@@ -7,6 +7,13 @@ are lowercase, while text fields keep the text and capitalization you enter.
 The menu logo uses an ice-blue-to-blue fade, without brackets.
 The new dark icy theme is applied once on upgrade; other themes remain available.
 
+**gui style -> gui style** also supports a local animated GIF background, with
+opacity and dimming controls. Set its path, enable it, then use **reload background**
+after replacing the file. Relative paths start in Minecraft's `config` directory;
+the default is `config/icyaddons/background.gif`. GIFs load away from the render
+thread, play only in the menu, and release their frames and texture when it closes.
+Personal backgrounds stay local and are not included in release JARs.
+
 Selected original SkyHanni features are bundled with source credits and licenses.
 Use **Inventory** for attribute shards, inventory/chest highlights, item/chest
 values and experiment alerts; **Render** for deployables and flares; and
