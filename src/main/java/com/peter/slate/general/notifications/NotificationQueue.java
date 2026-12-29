@@ -2,6 +2,7 @@ package com.peter.slate.general.notifications;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.LongSupplier;
 
 /** Latest toggle per module, bounded and timed with a monotonic clock. */
@@ -21,8 +22,9 @@ public final class NotificationQueue {
     public void toggle(String module, boolean enabled) {
         if (module == null || module.isBlank()) return;
         prune();
-        entries.remove(module);
-        entries.put(module, new Entry(module, enabled, clock.getAsLong()));
+        String key = module.strip().toLowerCase(Locale.ROOT);
+        entries.remove(key);
+        entries.put(key, new Entry(module.strip(), enabled, clock.getAsLong()));
         while (entries.size() > LIMIT) entries.pollFirstEntry();
     }
 
@@ -33,6 +35,16 @@ public final class NotificationQueue {
 
     public void clear() {
         entries.clear();
+    }
+
+    static float remaining(Entry entry, long now) {
+        return Math.clamp(1F - (float)(now - entry.shownAt()) / DURATION, 0F, 1F);
+    }
+
+    static float opacity(Entry entry, long now) {
+        long elapsed = Math.max(0, now - entry.shownAt());
+        return Math.min(Math.clamp(elapsed / 150_000_000F, 0F, 1F),
+            Math.clamp((DURATION - elapsed) / 220_000_000F, 0F, 1F));
     }
 
     private void prune() {

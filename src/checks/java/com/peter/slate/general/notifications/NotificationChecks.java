@@ -24,6 +24,16 @@ public final class NotificationChecks {
         queue.toggle("A", true);
         time[0] += NotificationQueue.DURATION;
         check(queue.visible().isEmpty(), "elapsed-time expiry survives nanoTime wraparound");
+        time[0] = 0;
+        queue.toggle("Timer", true);
+        var entry = queue.visible().getFirst();
+        check(NotificationQueue.opacity(entry, 0) == 0 && NotificationQueue.opacity(entry, 150_000_000) == 1,
+            "notification fades in without a jump");
+        check(NotificationQueue.opacity(entry, 1_900_000_000) > 0 && NotificationQueue.opacity(entry, 1_900_000_000) < 1,
+            "notification fades out before expiry");
+        check(NotificationQueue.remaining(entry, 1_000_000_000) == .5F, "lifetime bar follows elapsed time");
+        queue.toggle(" timer ", false);
+        check(queue.visible().size() == 1 && !queue.visible().getFirst().enabled(), "names differing only in case or whitespace replace each other");
         verifyToggle("general/autoclicker/AutoclickerClient", "handleToggleKey");
         verifyToggle("dungeons/m4macro/M4MacroClient", "lambda$onInitializeClient$");
         verifyToggle("general/hidetooltip/HideTooltipMod", "lambda$onInitializeClient$");
