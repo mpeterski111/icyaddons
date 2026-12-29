@@ -14,11 +14,12 @@ public final class ChatMessages {
     private ChatMessages() { }
 
     public static MutableComponent prefix() {
-        return Component.empty()
-            .append(Component.literal("[").withColor(BRACKET_COLOR))
-            .append(Component.literal(ClientBrand.NAME).withColor(BRAND_COLOR))
-            .append(Component.literal("]").withColor(BRACKET_COLOR))
-            .append(Component.literal(" ").withColor(0xFFFFFF));
+        String tag = "[" + ClientBrand.NAME + "]";
+        MutableComponent result = Component.empty();
+        for (int index = 0; index < tag.length(); index++)
+            result.append(Component.literal(tag.substring(index, index + 1))
+                .withColor(ClientBrand.colorAt((float)index / (tag.length() - 1))));
+        return result.append(Component.literal(" ").withColor(0xFFFFFF));
     }
 
     /** Keeps legacy message colors while giving the brand its own explicit style. */

@@ -13,6 +13,9 @@ import com.carnage.modernui.themes.Theme;
 public interface GuiRenderer {
    void background(Theme theme);
 
+   /** Optional decoration inside the menu bounds, after its base surface is drawn. */
+   default void panelBackground(float x, float y, float width, float height) { }
+
    void beginFrame(GuiViewport viewport);
 
    void endFrame();
@@ -23,8 +26,18 @@ public interface GuiRenderer {
 
    void text(String text, float x, float y, int argb);
 
+   default void brandText(String text, float x, float y) {
+      for (int index = 0; index < text.length(); index++) {
+         int color = com.peter.slate.core.branding.ClientBrand.colorAt((float)index / Math.max(1, text.length() - 1));
+         text(text.substring(index, index + 1), x + textWidth(text.substring(0, index)), y, 0xFF000000 | color);
+      }
+   }
+
    /** Selects the smooth typeface used only inside module settings. */
    default void settingsFont() { }
+
+   /** A native small typeface, rather than a fractionally scaled large font. */
+   default void compactFont() { settingsFont(); }
 
    default void scaledText(String text, float x, float y, float scale, int argb) {
       text(text, x, y, argb);

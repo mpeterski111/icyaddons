@@ -20,8 +20,10 @@ final class SlateGuiRenderer implements GuiRenderer {
     private final int height;
     private final CopyableText copyableText = new CopyableText();
     private boolean settingsFont;
+    private boolean compactFont;
     private final com.peter.slate.core.ui.background.MenuBackground background;
     private static final FontDescription SETTINGS_FONT = new FontDescription.Resource(Identifier.parse("slate:module_settings"));
+    private static final FontDescription MENU_FONT = new FontDescription.Resource(Identifier.parse("slate:menu"));
 
     SlateGuiRenderer(GuiGraphicsExtractor graphics, Font font, int width, int height) {
         this(graphics, font, width, height, null);
@@ -38,7 +40,10 @@ final class SlateGuiRenderer implements GuiRenderer {
 
     @Override public void background(Theme theme) {
         graphics.fill(0, 0, width, height, theme.background);
-        if (background != null) background.render(graphics, width, height);
+    }
+
+    @Override public void panelBackground(float x, float y, float width, float height) {
+        if (background != null) background.render(graphics, x, y, width, height);
     }
 
     @Override public void beginFrame(GuiViewport viewport) {
@@ -72,13 +77,24 @@ final class SlateGuiRenderer implements GuiRenderer {
     @Override public void text(String value, float x, float y, int argb) {
         copyableText.add(value, x, y, textWidth(value), textHeight());
         // GlyphBitmap uses a baseline of seven; align the custom font from its measured ink bounds.
-        if (settingsFont) graphics.text(font, styled(value), Math.round(x), Math.round(y + SettingsTypeface.BASELINE - 7), argb, false);
+        if (settingsFont) graphics.text(font, styled(value), Math.round(x), Math.round(y + baseline() - 7), argb, false);
         else graphics.text(font, value, Math.round(x), Math.round(y), argb, false);
     }
 
     @Override public void settingsFont() { settingsFont = true; }
+    @Override public void compactFont() { settingsFont = compactFont = true; }
+    @Override public void brandText(String text, float x, float y) {
+        var component = Component.empty();
+        for (int index = 0; index < text.length(); index++)
+            component.append(Component.literal(text.substring(index, index + 1))
+                .withColor(com.peter.slate.core.branding.ClientBrand.colorAt((float)index / Math.max(1, text.length() - 1))));
+        component.withStyle(style -> style.withFont(compactFont ? MENU_FONT : SETTINGS_FONT));
+        copyableText.add(text, x, y, textWidth(text), textHeight());
+        graphics.text(font, component, Math.round(x), Math.round(y + baseline() - 7), 0xFFFFFFFF, false);
+    }
+    private int baseline() { return compactFont ? SettingsTypeface.MENU_BASELINE : SettingsTypeface.BASELINE; }
 
-    private Component styled(String value) { return Component.literal(value).withStyle(style -> style.withFont(SETTINGS_FONT)); }
+    private Component styled(String value) { return Component.literal(value).withStyle(style -> style.withFont(compactFont ? MENU_FONT : SETTINGS_FONT)); }
 
     @Override public void texture(String key, float x, float y, float width, float height, int tint) {
         // Sample the full texture using a normalized 1-by-1 source region.
@@ -89,13 +105,13 @@ final class SlateGuiRenderer implements GuiRenderer {
     @Override public void scaledText(String text, float x, float y, float scale, int argb) {
         copyableText.add(text, x, y, textWidth(text) * scale, textHeight() * scale);
         graphics.pose().pushMatrix().translate(x, y).scale(scale);
-        if (settingsFont) graphics.text(font, styled(text), 0, SettingsTypeface.BASELINE - 7, argb, false);
+        if (settingsFont) graphics.text(font, styled(text), 0, baseline() - 7, argb, false);
         else graphics.text(font, text, 0, 0, argb, false);
         graphics.pose().popMatrix();
     }
 
     @Override public int textWidth(String value) { return settingsFont ? font.width(styled(value)) : font.width(value); }
-    @Override public float textHeight() { return settingsFont ? SettingsTypeface.HEIGHT : font.lineHeight; }
+    @Override public float textHeight() { return compactFont ? SettingsTypeface.MENU_HEIGHT : settingsFont ? SettingsTypeface.HEIGHT : font.lineHeight; }
 
     @Override public void pushClip(float x, float y, float width, float height) {
         copyableText.pushClip(x, y, width, height);

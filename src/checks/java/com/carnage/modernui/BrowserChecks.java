@@ -15,6 +15,7 @@ public final class BrowserChecks {
         for (int width : new int[]{320, 640, 960}) checkControls(width);
         checkScrolling();
         checkCategoryAliases();
+        checkCategoryVisibility();
         checkRangesAndActions();
         checkThemes();
         if (args.length == 1) BrowserPreview.write(args[0]);
@@ -175,12 +176,26 @@ public final class BrowserChecks {
             "direct module selection uses the existing sidebar category");
     }
 
+    private static void checkCategoryVisibility() {
+        Host host = new Host(640, 240);
+        for (String category : List.of("Dungeons", "Floor 7", "Slayer", "General", "Render", "Cosmetics", "Inventory", "Trackers", "GUI Style"))
+            host.modules.add(new GuiModule(category, category, "", category, false, () -> false, value -> {}));
+        host.preferences.put("category", "Slayer");
+        var screen = new ModernGuiScreen(host); screen.init(); host.draw(screen);
+        check(screen.categoryHitboxes().size() == 9, "all categories fit in the normal compact window");
+        check(screen.categoryHitboxes().getFirst()[1] >= screen.panelY() + 24,
+            "restoring the selected category does not scroll dungeons out of view");
+        check(host.renderer.backgrounds == 1 && host.renderer.panels == 1,
+            "the wallpaper is drawn once inside the panel instead of as a full-screen background");
+    }
+
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 
     static class Renderer extends SettingsLayoutChecks.Renderer {
-        int frames, ends, clips;
+        int frames, ends, clips, backgrounds, panels;
         Renderer() { super(13); }
-        @Override public void background(Theme theme) { super.background(theme); frames = ends = clips = 0; }
+        @Override public void background(Theme theme) { super.background(theme); frames = ends = clips = panels = 0; backgrounds = 1; }
+        @Override public void panelBackground(float x, float y, float w, float h) { panels++; }
         @Override public void beginFrame(GuiViewport viewport) { frames++; }
         @Override public void endFrame() { ends++; }
         @Override public void pushClip(float x, float y, float w, float h) { clips++; }

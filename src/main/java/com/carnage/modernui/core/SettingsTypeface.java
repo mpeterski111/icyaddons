@@ -9,6 +9,9 @@ public final class SettingsTypeface {
    public static final Font FONT;
    public static final int HEIGHT;
    public static final int BASELINE;
+   public static final Font MENU_FONT;
+   public static final int MENU_HEIGHT;
+   public static final int MENU_BASELINE;
    public static final FontRenderContext CONTEXT = new FontRenderContext(null, true, true);
 
    static {
@@ -18,6 +21,10 @@ public final class SettingsTypeface {
          var bounds = FONT.createGlyphVector(CONTEXT, "Ag").getPixelBounds(CONTEXT, 0, 0);
          HEIGHT = bounds.height;
          BASELINE = -bounds.y;
+         MENU_FONT = FONT.deriveFont(8f);
+         var menuBounds = MENU_FONT.createGlyphVector(CONTEXT, "Ag").getPixelBounds(CONTEXT, 0, 0);
+         MENU_HEIGHT = menuBounds.height;
+         MENU_BASELINE = -menuBounds.y;
       } catch (Exception error) {
          throw new ExceptionInInitializerError(error);
       }

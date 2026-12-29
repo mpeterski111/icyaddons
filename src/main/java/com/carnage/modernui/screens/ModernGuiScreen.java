@@ -8,6 +8,7 @@ import java.util.Locale;
 /** Compact category browser with an inspector in the same window. */
 public final class ModernGuiScreen extends PortableScreen {
    private static final float HEADER = 24, ROW = 20;
+   private static final float CATEGORY_ROW = 18;
    private final List<GuiModule> modules = new ArrayList<>(), visible = new ArrayList<>(), rowModules = new ArrayList<>();
    private final List<float[]> rowBoxes = new ArrayList<>(), categoryBoxes = new ArrayList<>();
    private final List<String> categoryNames = new ArrayList<>();
@@ -50,7 +51,10 @@ public final class ModernGuiScreen extends PortableScreen {
    }
    private void revealCategory() {
       int index = categories().indexOf(selectedCategory);
-      if (index >= 0) categoryScroll = UiLayout.clamp(index * ROW, 0, categoryMaxScroll);
+      float available = listBottom - (panelY + HEADER + 4);
+      if (index >= 0 && index * CATEGORY_ROW < categoryScroll) categoryScroll = index * CATEGORY_ROW;
+      else if (index >= 0 && (index + 1) * CATEGORY_ROW > categoryScroll + available)
+         categoryScroll = UiLayout.clamp((index + 1) * CATEGORY_ROW - available, 0, categoryMaxScroll);
       layout();
    }
    private void layout() {
@@ -74,11 +78,11 @@ public final class ModernGuiScreen extends PortableScreen {
       categoryNames.clear(); categoryBoxes.clear();
       List<String> categories = categories();
       float top = panelY + HEADER + 4;
-      categoryMaxScroll = Math.max(0, categories.size() * ROW - (listBottom - top));
+      categoryMaxScroll = Math.max(0, categories.size() * CATEGORY_ROW - (listBottom - top));
       categoryScroll = UiLayout.clamp(categoryScroll, 0, categoryMaxScroll);
       for (int i = 0; i < categories.size(); i++) {
-         float y = top + i * ROW - categoryScroll;
-         if (y + ROW > top && y < listBottom) { categoryNames.add(categories.get(i)); categoryBoxes.add(new float[]{panelX + 1, y, sidebarW - 1, ROW}); }
+         float y = top + i * CATEGORY_ROW - categoryScroll;
+         if (y + CATEGORY_ROW > top && y < listBottom) { categoryNames.add(categories.get(i)); categoryBoxes.add(new float[]{panelX + 1, y, sidebarW - 1, CATEGORY_ROW}); }
       }
       if (inspector != null) inspector.embed(panelX + sidebarW + modulesW + 1, panelY + HEADER + 1, panelW - sidebarW - modulesW - 2, panelH - HEADER - 2);
    }
@@ -110,6 +114,7 @@ public final class ModernGuiScreen extends PortableScreen {
       renderer.roundedRect(panelX - 2, panelY - 2, panelW + 4, panelH + 4, 0, 0x55000000);
       renderer.roundedRect(panelX, panelY, panelW, panelH, 0, ColorUtil.mix(theme.dim, theme.panel, 0.65F));
       renderer.roundedRect(panelX + 1, panelY + 1, panelW - 2, panelH - 2, 0, theme.panel);
+      renderer.panelBackground(panelX + 1, panelY + 1, panelW - 2, panelH - 2);
       renderer.roundedRect(panelX + 1, panelY + HEADER, panelW - 2, 0.5F, 0, lineColor(context));
       renderer.roundedRect(panelX + sidebarW, panelY + HEADER, 0.5F, panelH - HEADER - 1, 0, lineColor(context));
       renderer.roundedRect(panelX + sidebarW + modulesW, panelY + HEADER, 0.5F, panelH - HEADER - 1, 0, lineColor(context));
@@ -129,12 +134,7 @@ public final class ModernGuiScreen extends PortableScreen {
    }
    private static int lineColor(GuiRenderContext context) { return ColorUtil.mix(context.theme.dim, context.theme.panel, 0.73F); }
    private static void drawBrand(GuiRenderer renderer, String text, float x, float y) {
-      float width = Math.max(1, renderer.textWidth(text));
-      for (int i = 0; i < text.length(); i++) {
-         float left = renderer.textWidth(text.substring(0, i)), progress = left / width;
-         int color = progress <= 0.53F ? ColorUtil.mix(0xFFB9F1FF, 0xFF66BAFF, progress / 0.53F) : ColorUtil.mix(0xFF66BAFF, 0xFF4785ED, (progress - 0.53F) / 0.47F);
-         renderer.text(text.substring(i, i + 1), x + left, y, color);
-      }
+      renderer.brandText(text, x, y);
    }
    private void headerButton(GuiRenderer renderer, GuiRenderContext context, float x, float width, String text, float mx, float my) {
       boolean hover = UiLayout.contains(mx, my, x, panelY + 6, width, 14);
@@ -149,7 +149,7 @@ public final class ModernGuiScreen extends PortableScreen {
          float[] box = categoryBoxes.get(i); boolean active = categoryNames.get(i).equals(selectedCategory);
          if (active || UiLayout.contains(mx, my, box[0], box[1], box[2], box[3])) renderer.roundedRect(box[0], box[1], box[2], box[3], 0, active ? context.theme.rowActive : context.theme.rowHover);
          if (active) renderer.roundedRect(box[0], box[1], 1.5F, box[3], 0, context.theme.accent);
-         renderer.text(renderer.trim(categoryKey(categoryNames.get(i)), box[2] - 15), box[0] + 8, box[1] + (ROW - renderer.textHeight()) / 2, context.theme.text);
+         renderer.text(renderer.trim(categoryKey(categoryNames.get(i)), box[2] - 15), box[0] + 8, box[1] + (CATEGORY_ROW - renderer.textHeight()) / 2, context.theme.text);
       }
       renderer.popClip(); scrollbar(renderer, panelX + sidebarW - 2, top, listBottom - top, categoryScroll, categoryMaxScroll, context);
    }

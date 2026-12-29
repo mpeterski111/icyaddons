@@ -53,8 +53,7 @@ public final class BrandingChecks {
             return Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
         int length = com.peter.slate.core.branding.ClientBrand.NAME.length();
-        check(colors.get(0) == 0xFF85C0 && colors.get(length + 1) == 0xFF85C0, "pink brackets");
-        for (int i = 1; i <= length; i++) check(colors.get(i) == 0x55AAFF, "light blue brand");
+        for (int i = 0; i <= length + 1; i++) check(colors.get(i) == com.peter.slate.core.branding.ClientBrand.colorAt((float)i / (length + 1)), "blue gradient includes brackets");
         check(colors.get(length + 3) == bodyColor, "retain body color");
     }
 

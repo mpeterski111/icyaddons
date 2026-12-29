@@ -313,8 +313,7 @@ public final class RagTimerChecks {
             return java.util.Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
         int brandLength = com.peter.slate.core.branding.ClientBrand.NAME.length();
-        check(colors.get(0) == 0xFF85C0 && colors.get(brandLength + 1) == 0xFF85C0, "Rag chat uses pink brackets");
-        for (int i = 1; i <= brandLength; i++) check(colors.get(i) == 0x55AAFF, "Rag chat keeps the light-blue brand");
+        for (int i = 0; i <= brandLength + 1; i++) check(colors.get(i) == com.peter.slate.core.branding.ClientBrand.colorAt((float)i / (brandLength + 1)), "Rag prefix uses the blue gradient including brackets");
         for (int i = brandLength + 3; i < colors.size(); i++) check(colors.get(i) == 0xFFFFFF, "entire Rag chat body is white regardless of buff color");
         check(state.buff() && RagTimer.confirmChat(state, config) == null, "one chat message per confirmed buff");
         check(state.text(true, true).equals("Rag: 10.0s"), "screen renders the countdown rather than the cast message");

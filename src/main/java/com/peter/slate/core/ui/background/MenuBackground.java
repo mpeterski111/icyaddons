@@ -32,7 +32,7 @@ public final class MenuBackground implements AutoCloseable {
     public MenuBackground(Consumer<String> status) { this.status = status; }
 
     /** Called only while a settings menu is rendering. */
-    public void render(GuiGraphicsExtractor graphics, int width, int height) {
+    public void render(GuiGraphicsExtractor graphics, float x, float y, float width, float height) {
         GuiStyleConfig style = GuiStyleConfig.get();
         if (!style.backgroundEnabled) { close(); return; }
         String file = style.backgroundFile == null ? "" : style.backgroundFile.strip();
@@ -74,11 +74,12 @@ public final class MenuBackground implements AutoCloseable {
         float scale = Math.max((float)width / animation.width(), (float)height / animation.height());
         int drawWidth = Math.round(animation.width() * scale), drawHeight = Math.round(animation.height() * scale);
         int opacity = Math.round(fraction(style.backgroundOpacity, 0.85F) * 255);
-        graphics.enableScissor(0, 0, width, height);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, textureId, (width - drawWidth) / 2, (height - drawHeight) / 2,
+        graphics.enableScissor((int)Math.ceil(x), (int)Math.ceil(y), (int)Math.floor(x + width), (int)Math.floor(y + height));
+        graphics.blit(RenderPipelines.GUI_TEXTURED, textureId, Math.round(x + (width - drawWidth) / 2), Math.round(y + (height - drawHeight) / 2),
             0, 0, drawWidth, drawHeight, 1, 1, 1, 1, opacity << 24 | 0xFFFFFF);
         graphics.disableScissor();
-        graphics.fill(0, 0, width, height, Math.round(fraction(style.backgroundDim, 0.4F) * 255) << 24 | 0x050A10);
+        graphics.fill((int)Math.ceil(x), (int)Math.ceil(y), (int)Math.floor(x + width), (int)Math.floor(y + height),
+            Math.round(fraction(style.backgroundDim, 0.4F) * 255) << 24 | 0x050A10);
     }
 
     private static float fraction(float value, float fallback) {
