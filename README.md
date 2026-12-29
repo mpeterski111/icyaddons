@@ -31,9 +31,10 @@ Confirmed local slayer pickups appear in the profit display before batched sack
 reports arrive. The original backend still owns saved totals; early display
 amounts merge with its inventory/sack updates. Drops without an earlier pickup
 packet use the original reporting path.
-Fresh ground loot around your own just-completed boss can also appear immediately
-as a display preview. Nearby competing boss owners disable that early ground
-preview; pickup/sack confirmation remains authoritative. Partial pickups and
+Fresh ground loot around your own boss can appear as a display preview during the
+fight, before delayed quest-complete chat. Each drop is attributed to the nearest
+boss owner; ambiguous drops wait for pickup confirmation. Item metadata and pickup
+packets are handled in order, including bundled packets. Partial pickups and
 another player collecting the stack are reconciled without adding the loot twice.
 All added HUDs are in `/slate hud`, including deployables, flares, both attribute
 displays, item/chest values, the experiment display and every profit tracker.

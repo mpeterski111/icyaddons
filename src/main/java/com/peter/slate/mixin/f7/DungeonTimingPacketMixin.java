@@ -31,7 +31,6 @@ public abstract class DungeonTimingPacketMixin {
     @Unique
     private static void slate$observe(Minecraft client, Packet<?> packet) {
         if (!(packet instanceof ClientboundBundlePacket)) {
-            com.peter.slate.core.backend.FastSlayerDrops.onGamePacket(client, packet);
             DragonTimers.onGamePacket(client, packet);
             com.peter.slate.slayer.blazedaggers.AutoBlazeDaggers.onGamePacket(client, packet);
             com.peter.slate.slayer.sven.SvenHelper.onGamePacket(client, packet);

@@ -36,7 +36,34 @@ public final class PickupLedgerChecks {
         ledger.pickup(spider, "TARANTULA_WEB", 10); ledger.clear(blaze);
         check(ledger.snapshot(blaze).isEmpty() && amount(ledger, spider, "TARANTULA_WEB") == 10, "reset clears only its tracker previews");
         checkGroundDrops();
+        checkGroundTiming();
         System.out.println("Early pickup quantity, reverse packet order, split/batched reports, edits, expiry and reset checks passed.");
+    }
+    private static void checkGroundTiming() {
+        var window = new SlayerDropWindow();
+        Object tracker = new Object(), nextTier = new Object();
+        var boss = new net.minecraft.world.phys.Vec3(0, 65, 0);
+        var secondDemon = new net.minecraft.world.phys.Vec3(12, 65, 0);
+        var otherBoss = new net.minecraft.world.phys.Vec3(6, 65, 0);
+        window.completed(0);
+        check(window.current(0) == null, "quest completion alone cannot attribute other players' ground loot");
+        window.watch(tracker, java.util.List.of(boss, secondDemon), java.util.List.of(otherBoss), 0);
+        check(window.current(0).accepts(boss, 0, 0), "owned loot is eligible before quest-complete chat");
+        window.watch(tracker, java.util.List.of(boss, secondDemon), java.util.List.of(otherBoss), 10_000_000_000L);
+        // A sack-bound drop is already on the floor 1.5 seconds before completion chat.
+        check(window.current(11_500_000_000L).accepts(boss, 30, 11_500_000_000L), "late chat cannot exclude an already-spawned drop");
+        check(window.current(11_500_000_000L).accepts(secondDemon, 30, 11_500_000_000L), "both owned Blaze demon locations are covered");
+        check(!window.current(11_500_000_000L).accepts(otherBoss, 0, 11_500_000_000L), "nearby other bosses do not donate their drops");
+        check(!window.current(11_500_000_000L).accepts(new net.minecraft.world.phys.Vec3(3, 65, 0), 0, 11_500_000_000L), "ambiguous ownership is excluded per drop");
+        check(!window.current(11_500_000_000L).accepts(boss, 500, 11_500_000_000L), "pre-existing ground items are excluded");
+        window.completed(11_500_000_000L);
+        check(window.current(14_000_000_000L) != null, "completion retains a short delayed-metadata grace period");
+        check(window.current(16_500_000_000L) == null, "dead boss ownership cannot persist forever");
+        window.watch(nextTier, java.util.List.of(boss), java.util.List.of(), 17_000_000_000L);
+        check(window.current(17_000_000_000L).tracker() == nextTier
+            && !window.current(17_000_000_000L).accepts(boss, 100, 17_000_000_000L), "quest changes start a fresh item-age boundary");
+        window.clear();
+        check(window.current(17_000_000_000L) == null, "world reset forgets boss windows");
     }
     private static void checkGroundDrops() {
         var time = new AtomicLong();

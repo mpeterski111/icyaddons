@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "slayer.SvenVisibilityMixin",
+    "slayer.SlayerLootPacketMixin",
     "dungeons.etherwarpfix.EtherwarpFixMixin",
     "general.etherwarp.EtherwarpUseMixin",
     "general.etherwarp.EtherwarpSoundMixin",
