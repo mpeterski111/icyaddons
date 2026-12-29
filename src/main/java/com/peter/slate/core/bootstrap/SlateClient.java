@@ -75,6 +75,7 @@ public class SlateClient implements ClientModInitializer {
         BlockBreakSoundClient.register();
 
         ThrowerListIntegration.register();
+        com.peter.slate.dungeons.partywhitelist.PartyWhitelist.register();
         TerminalTimes.register();
         LightsHelper.register();
         TermReminder.register();
