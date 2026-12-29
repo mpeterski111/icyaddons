@@ -41,6 +41,13 @@ Auto kick, announced reasons, Party Finder warnings/join confirmation and sounds
 have their original individual controls. The previous Slate kick list is imported
 once and kept on disk. See [credits](CREDITS.md).
 
+**Dungeons -> Party Whitelist** adds and removes players from the GUI. Enter an
+IGN and click **Add player**, or choose a **Whitelisted player** and click
+**Remove selected player**. Names are matched without case sensitivity and saved
+in `config/slate-party-whitelist.json`. Each whitelisted member is promoted once
+per join while you are leader; existing moderators are skipped. Removing a name
+or switching the module off cancels queued promotions.
+
 **General -> Wither Impact Display** shows the healing cooldown after a confirmed
 shield activation, then **Ready**. Move it in `/slate hud`; size, colors, label,
 milliseconds and ready visibility are configurable. Teleporting during the

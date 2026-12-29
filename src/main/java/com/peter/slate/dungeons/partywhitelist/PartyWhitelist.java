@@ -1,5 +1,8 @@
 package com.peter.slate.dungeons.partywhitelist;
 
+import com.carnage.modernui.core.GuiModule;
+import com.carnage.modernui.core.GuiSetting;
+import com.peter.slate.general.chat.ChatMessages;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -9,11 +12,6 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 public final class PartyWhitelist {
-    private static final Set<String> WHITELIST = Set.of(
-            "friend_one",
-            "friend_two"
-    );
-
     private static final Pattern JOIN =
             Pattern.compile("^([a-zA-Z0-9_]{1,16}) joined the party\\.$");
 
@@ -36,6 +34,7 @@ public final class PartyWhitelist {
     }
 
     public static void register() {
+        PartyWhitelistConfig.get();
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) onChat(message.getString());
         });
@@ -72,6 +71,7 @@ public final class PartyWhitelist {
     }
 
     private static void onChat(String raw) {
+        if (!PartyWhitelistConfig.get().enabled) return;
         String text = clean(raw);
 
         if (text.equals("You left the party.")
@@ -98,7 +98,7 @@ public final class PartyWhitelist {
         if (join.matches()) {
             String name = key(join.group(1));
 
-            if (WHITELIST.contains(name) && !attempted.contains(name)) {
+            if (PartyWhitelistConfig.get().contains(name) && !attempted.contains(name)) {
                 pending.add(name);
             }
         }
@@ -151,7 +151,10 @@ public final class PartyWhitelist {
     }
 
     private static void tick(Minecraft client) {
+        if (!PartyWhitelistConfig.get().enabled) { reset(); return; }
         if (client.player == null || client.getConnection() == null) return;
+        pending.removeIf(name -> !PartyWhitelistConfig.get().contains(name));
+        ready.removeIf(name -> !PartyWhitelistConfig.get().contains(name));
 
         if (readingList && --listTimeout <= 0) {
             readingList = false;
@@ -168,7 +171,7 @@ public final class PartyWhitelist {
             ready.remove(name);
 
             if (leader.equals(key(client.player.getGameProfile().name()))
-                    && WHITELIST.contains(name)
+                    && PartyWhitelistConfig.get().contains(name)
                     && attempted.add(name)) {
                 client.getConnection().sendCommand("party promote " + name);
                 cooldown = 20;
@@ -194,5 +197,66 @@ public final class PartyWhitelist {
         readingList = false;
         cooldown = 0;
         listTimeout = 0;
+    }
+
+    private static void notice(String message) {
+        var client = Minecraft.getInstance();
+        if (client.player != null) client.player.sendSystemMessage(ChatMessages.prefix()
+            .append(net.minecraft.network.chat.Component.literal(message).withColor(0xFFFFFF)));
+    }
+
+    public static GuiModule module() {
+        return module(PartyWhitelistConfig.get(), () -> PartyWhitelistConfig.get().save(), PartyWhitelist::notice);
+    }
+
+    static GuiModule module(PartyWhitelistConfig config, java.util.function.BooleanSupplier save,
+                            java.util.function.Consumer<String> feedback) {
+        String[] entry = {""}, selected = {config.players().isEmpty() ? "" : config.players().getFirst()};
+        var module = new GuiModule("party-whitelist", "Party Whitelist",
+            "Promotes each whitelisted party member once per join while you are leader.", "Dungeons", false,
+            () -> config.enabled, value -> {
+                config.enabled = value;
+                reset();
+                if (!save.getAsBoolean()) feedback.accept("Could not save the whitelist switch; it changed for this session.");
+            });
+        module.add(new GuiSetting.Text("player", "Player IGN", false, 16, () -> entry[0], value -> entry[0] = value)
+            .description("Enter an IGN using letters, numbers or underscores. Names are matched without case sensitivity."));
+        module.add(new GuiSetting.Action("add", "Add player", () -> {
+            if (!PartyWhitelistConfig.valid(entry[0])) {
+                feedback.accept("Enter a valid IGN: 1–16 letters, numbers or underscores.");
+                return;
+            }
+            var previous = config.players();
+            if (!config.add(entry[0])) { feedback.accept("That player is already whitelisted."); return; }
+            if (!save.getAsBoolean()) {
+                config.restore(previous);
+                feedback.accept("Could not save the whitelist. The player was not added.");
+                return;
+            }
+            selected[0] = entry[0].strip();
+            entry[0] = "";
+            // Adding a current party member also checks their role before promotion.
+            if (config.enabled && !attempted.contains(key(selected[0]))) pending.add(key(selected[0]));
+            feedback.accept("Whitelisted " + selected[0] + ".");
+        }));
+        module.add(new GuiSetting.Mode("selected", "Whitelisted player",
+            () -> config.players().isEmpty() ? List.of("No players") : config.players(),
+            () -> config.contains(selected[0]) ? selected[0] : config.players().isEmpty() ? "No players" : config.players().getFirst(),
+            value -> selected[0] = value).visibleWhen(() -> !config.players().isEmpty()));
+        module.add(new GuiSetting.Action("remove", "Remove selected player", () -> {
+            String player = config.contains(selected[0]) ? selected[0] : config.players().isEmpty() ? "" : config.players().getFirst();
+            var previous = config.players();
+            if (!config.remove(player)) return;
+            if (!save.getAsBoolean()) {
+                config.restore(previous);
+                feedback.accept("Could not save the whitelist. The player was not removed.");
+                return;
+            }
+            pending.remove(key(player));
+            ready.remove(key(player));
+            selected[0] = config.players().isEmpty() ? "" : config.players().getFirst();
+            feedback.accept("Removed " + player + " from the whitelist.");
+        }).visibleWhen(() -> !config.players().isEmpty()));
+        return module;
     }
 }

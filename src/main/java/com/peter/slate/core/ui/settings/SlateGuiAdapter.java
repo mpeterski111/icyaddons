@@ -278,6 +278,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.slate.general.ragtimer.RagTimer.module(screen));
         modules.add(com.peter.slate.general.witherimpact.WitherImpactDisplay.module(screen));
         modules.add(com.peter.slate.dungeons.throwerlist.ThrowerListIntegration.module(screen));
+        modules.add(com.peter.slate.dungeons.partywhitelist.PartyWhitelist.module());
         modules.addAll(com.peter.slate.core.backend.BackendModules.modules(screen));
         return modules;
     }

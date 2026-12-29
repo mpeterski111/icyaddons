@@ -8,6 +8,7 @@ def checkClasses = [
 	checkBranding: 'com.peter.slate.BrandingChecks',
 	checkSimonSequence: 'com.peter.slate.f7.autoss.SimonSequenceChecks',
 	checkThrowerList: 'com.peter.slate.dungeons.throwerlist.ThrowerListChecks',
+	checkPartyWhitelist: 'com.peter.slate.dungeons.partywhitelist.PartyWhitelistChecks',
 	checkTerminalSplitTiming: 'com.peter.slate.f7.terminaltimes.TerminalSplitTimingChecks',
 	checkDragonSpawnTiming: 'com.peter.slate.f7.dragons.DragonSpawnClockChecks',
 	checkDragonPackets: 'com.peter.slate.f7.dragons.DragonPacketChecks',
