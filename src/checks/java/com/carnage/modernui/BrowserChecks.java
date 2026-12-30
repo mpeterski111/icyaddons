@@ -16,6 +16,7 @@ public final class BrowserChecks {
         checkScrolling();
         checkCategoryAliases();
         checkCategoryVisibility();
+        checkStyleHeader();
         checkRangesAndActions();
         checkThemes();
         if (args.length == 1) BrowserPreview.write(args[0]);
@@ -189,6 +190,28 @@ public final class BrowserChecks {
             "the wallpaper is drawn once inside the panel instead of as a full-screen background");
     }
 
+    private static void checkStyleHeader() {
+        for (int width : new int[]{320, 640, 960}) {
+            Host host = new Host(width, 300);
+            var module = new GuiModule("normal", "Normal", "", "General", false, () -> true, value -> {});
+            host.modules.add(module);
+            boolean[] animated = {false};
+            host.style = new GuiModule("gui-style", "GUI Style", "", "GUI Style", false, () -> true, null);
+            host.style.add(new GuiSetting.Toggle("animated", "Animated Background", () -> animated[0], value -> animated[0] = value));
+            var screen = new ModernGuiScreen(host); screen.init(); host.draw(screen);
+            check(screen.searchX() + screen.searchWidth() < screen.styleX() && screen.styleX() + 38 < screen.themeX(), "search, style and theme never overlap");
+            check(screen.categoryHitboxes().size() == 1, "style settings do not create a sidebar category");
+            screen.mouseClicked(screen.styleX() + 10, screen.panelY() + 10, 0); host.draw(screen);
+            check(screen.inspector().module() == host.style, "header style button opens the compact style inspector");
+            var row = screen.inspector().rowHitboxes().getFirst();
+            screen.mouseClicked(row[0] + 12, row[1] + 10, 0);
+            check(animated[0], "style controls remain editable after the move");
+            float[] normal = screen.rowHitboxes().getFirst();
+            screen.mouseClicked(normal[0] + 8, normal[1] + 10, 0); host.draw(screen);
+            check(screen.inspector().module() == module, "normal module navigation works after editing style");
+        }
+    }
+
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 
     static class Renderer extends SettingsLayoutChecks.Renderer {
@@ -208,6 +231,7 @@ public final class BrowserChecks {
         final GuiPreferences preferences = new MemoryPreferences();
         final Renderer renderer;
         Theme current = ThemeCatalog.defaultTheme();
+        GuiModule style;
         Host(int width, int height) { this(width, height, new Renderer()); }
         Host(int width, int height, Renderer renderer) { viewport = GuiViewport.of(width, height); this.renderer = renderer; }
         void draw(PortableScreen screen) { screen.render(new GuiRenderContext(renderer, viewport, current, branding(), keyNames(), 0), -1, -1); }
@@ -217,6 +241,7 @@ public final class BrowserChecks {
         public Branding branding() { return Branding.of("icyaddons", "1.28"); }
         public List<String> categories() { return modules.stream().map(module -> module.category).distinct().toList(); }
         public List<GuiModule> modules() { return modules; }
+        public GuiModule styleSettings() { return style; }
         public GuiPreferences preferences() { return preferences; }
         public List<Theme> themes() { return ThemeCatalog.defaults(); }
         public Theme currentTheme() { return current; }

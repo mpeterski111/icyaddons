@@ -34,6 +34,7 @@ final class BrowserPreview extends BrowserChecks.Renderer {
     static void write(String destination) throws Exception {
         var renderer = new BrowserPreview();
         var host = new BrowserChecks.Host(960, 540, renderer);
+        host.style = new GuiModule("gui-style", "GUI Style", "", "GUI Style", false, () -> true, null);
         for (String category : new String[]{"Dungeons", "Floor 7", "Slayer", "General", "Render", "Cosmetics"}) {
             if (category.equals("Slayer")) continue;
             host.modules.add(new GuiModule(category, "Example", "", category, false, () -> false, value -> {}));

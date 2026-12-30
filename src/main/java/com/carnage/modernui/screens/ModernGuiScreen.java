@@ -13,16 +13,18 @@ public final class ModernGuiScreen extends PortableScreen {
    private final List<float[]> rowBoxes = new ArrayList<>(), categoryBoxes = new ArrayList<>();
    private final List<String> categoryNames = new ArrayList<>();
    private final List<String> availableCategories = new ArrayList<>();
-   private GuiModule selected;
+   private GuiModule selected, styleSettings;
+   private boolean styleSelected;
    private SettingsScreen inspector;
    private String query = "", selectedCategory = "";
    private boolean searchFocused, searchSelected;
    private float scroll, maxScroll, categoryScroll, categoryMaxScroll;
-   private float panelX, panelY, panelW, panelH, sidebarW, modulesW, listTop, listBottom, searchX, searchW, themeX;
+   private float panelX, panelY, panelW, panelH, sidebarW, modulesW, listTop, listBottom, searchX, searchW, themeX, styleX;
 
    public ModernGuiScreen(GuiHost host) { super(host); }
    @Override public void init() {
       modules.clear(); modules.addAll(host.adapter().modules());
+      styleSettings = host.adapter().styleSettings();
       availableCategories.clear();
       availableCategories.addAll(buildCategories());
       List<String> categories = categories();
@@ -64,11 +66,12 @@ public final class ModernGuiScreen extends PortableScreen {
       panelY = (host.viewport().virtualHeight - panelH) / 2;
       sidebarW = panelW < 370 ? 62 : 64; modulesW = panelW < 370 ? 112 : 150;
       themeX = panelX + panelW - 69; searchX = panelX + sidebarW + 10;
-      searchW = Math.max(20, Math.min(165, themeX - searchX - 12));
+      styleX = themeX - 44;
+      searchW = Math.max(20, Math.min(165, (styleSettings == null ? themeX : styleX) - searchX - 12));
       listTop = panelY + HEADER + 24; listBottom = panelY + panelH - 3;
       visible.clear();
       for (GuiModule module : modules) if (categoryKey(selectedCategory).equals(categoryKey(module.category)) && GuiFilter.matchesModule(module, query)) visible.add(module);
-      if (!visible.contains(selected)) select(visible.isEmpty() ? null : visible.getFirst());
+      if (!styleSelected && !visible.contains(selected)) select(visible.isEmpty() ? null : visible.getFirst());
       maxScroll = Math.max(0, visible.size() * ROW - (listBottom - listTop));
       scroll = UiLayout.clamp(scroll, 0, maxScroll); rowBoxes.clear(); rowModules.clear();
       for (int i = 0; i < visible.size(); i++) {
@@ -87,6 +90,7 @@ public final class ModernGuiScreen extends PortableScreen {
       if (inspector != null) inspector.embed(panelX + sidebarW + modulesW + 1, panelY + HEADER + 1, panelW - sidebarW - modulesW - 2, panelH - HEADER - 2);
    }
    public void selectModule(GuiModule module) {
+      if (styleSettings != null && module != null && module.id.equals(styleSettings.id)) { select(styleSettings); layout(); return; }
       if (module != null) {
          query = "";
          selectedCategory = categories().stream().filter(category -> categoryKey(category).equals(categoryKey(module.category)))
@@ -102,6 +106,7 @@ public final class ModernGuiScreen extends PortableScreen {
       }
    }
    private void select(GuiModule module) {
+      styleSelected = module != null && module == styleSettings;
       if (selected == module) return;
       if (inspector != null) inspector.onClosed();
       selected = module; inspector = module == null ? null : new SettingsScreen(host, module);
@@ -124,6 +129,7 @@ public final class ModernGuiScreen extends PortableScreen {
       String search = query.isEmpty() ? (searchFocused ? "|" : "search modules") : query + (searchFocused ? "|" : "");
       renderer.text(renderer.trim(search, searchW - 10), searchX + 5, panelY + 9, query.isEmpty() ? theme.dim : theme.text);
       headerButton(renderer, context, themeX, 38, "theme", mouseX, mouseY);
+      if (styleSettings != null) headerButton(renderer, context, styleX, 38, "style", mouseX, mouseY);
       headerButton(renderer, context, panelX + panelW - 21, 14, "x", mouseX, mouseY);
       drawCategories(renderer, context, mouseX, mouseY);
       renderer.text(renderer.trim(categoryKey(selectedCategory), modulesW - 16), panelX + sidebarW + 8, panelY + HEADER + 8, theme.text);
@@ -139,7 +145,8 @@ public final class ModernGuiScreen extends PortableScreen {
    private void headerButton(GuiRenderer renderer, GuiRenderContext context, float x, float width, String text, float mx, float my) {
       boolean hover = UiLayout.contains(mx, my, x, panelY + 6, width, 14);
       renderer.roundedRect(x, panelY + 6, width, 14, 1, lineColor(context));
-      renderer.roundedRect(x + 0.5F, panelY + 6.5F, width - 1, 13, 0, hover ? context.theme.rowHover : context.theme.panel);
+      renderer.roundedRect(x + 0.5F, panelY + 6.5F, width - 1, 13, 0,
+         text.equals("style") && styleSelected ? context.theme.rowActive : hover ? context.theme.rowHover : context.theme.panel);
       renderer.text(text, x + (width - renderer.textWidth(text)) / 2, panelY + 9, context.theme.text);
    }
    private void drawCategories(GuiRenderer renderer, GuiRenderContext context, float mx, float my) {
@@ -178,16 +185,19 @@ public final class ModernGuiScreen extends PortableScreen {
       layout();
       if (inspector != null && inspector.hasModalInput()) return inspector.mouseClicked(x, y, button, doubleClick);
       if (button != 0 && button != 1) return false;
-      if (button == 0 && UiLayout.contains(x, y, searchX, panelY + 6, searchW, 14)) { if (inspector != null) inspector.commitPendingEdits(); searchFocused = true; return true; }
+      if (button == 0 && UiLayout.contains(x, y, searchX, panelY + 6, searchW, 14)) { if (inspector != null) inspector.commitPendingEdits(); styleSelected = false; searchFocused = true; return true; }
       searchFocused = false; searchSelected = false;
       if (button == 0 && UiLayout.contains(x, y, themeX, panelY + 6, 38, 14)) { if (inspector != null) inspector.commitPendingEdits(); host.openThemes(); return true; }
+      if (button == 0 && styleSettings != null && UiLayout.contains(x, y, styleX, panelY + 6, 38, 14)) {
+         if (inspector != null) inspector.commitPendingEdits(); select(styleSettings); layout(); return true;
+      }
       if (button == 0 && UiLayout.contains(x, y, panelX + panelW - 21, panelY + 6, 14, 14)) { host.close(); return true; }
       if (button == 0 && UiLayout.contains(x, y, panelX + 5, panelY + 3, sidebarW - 8, 18)) { if (inspector != null) inspector.commitPendingEdits(); host.openClientInfo(); return true; }
       if (x < panelX + sidebarW && y >= panelY + HEADER + 4 && y < listBottom) for (int i = 0; i < categoryBoxes.size(); i++) {
          float[] box = categoryBoxes.get(i);
          if (UiLayout.contains(x, y, box[0], box[1], box[2], box[3])) {
             if (button == 1) host.copyText(lower(categoryNames.get(i)));
-            else { selectedCategory = categoryNames.get(i); host.adapter().preferences().put("category", selectedCategory); host.save(); scroll = 0; layout(); }
+            else { styleSelected = false; selectedCategory = categoryNames.get(i); host.adapter().preferences().put("category", selectedCategory); host.save(); scroll = 0; layout(); }
             return true;
          }
       }
@@ -246,6 +256,7 @@ public final class ModernGuiScreen extends PortableScreen {
    public float searchX() { return searchX; }
    public float searchWidth() { return searchW; }
    public float themeX() { return themeX; }
+    public float styleX() { return styleX; }
    public float clientX() { return panelX + 5; }
    public String query() { return query; }
    public String selectedCategory() { return selectedCategory; }

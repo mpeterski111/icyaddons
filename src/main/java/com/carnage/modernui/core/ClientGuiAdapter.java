@@ -14,10 +14,13 @@ import java.util.List;
 public interface ClientGuiAdapter {
    Branding branding();
 
-   /** Ordered category names. The GUI appends its own "All" category. */
+   /** Ordered sidebar category names. */
    List<String> categories();
 
    List<GuiModule> modules();
+
+   /** Optional style controls opened from the header rather than a sidebar category. */
+   default GuiModule styleSettings() { return null; }
 
    GuiPreferences preferences();
 

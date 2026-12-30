@@ -50,7 +50,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class SlateGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {}, {1, 25}, {21}, {11, 23, 24}};
+    private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {}, {1, 25}, {}, {11, 23, 24}};
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "Slayer", "Render", "GUI Style", "Cosmetics", "Inventory", "Trackers"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Thrower List",
@@ -132,7 +132,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
 
     @Override public Branding branding() { return BRANDING; }
     @Override public List<String> categories() {
-        return List.of("Dungeon", "Floor 7", "Slayer", "General", "Render", "Cosmetics", "Inventory", "Trackers", "GUI Style");
+        return List.of("Dungeon", "Floor 7", "Slayer", "General", "Render", "Cosmetics", "Inventory", "Trackers");
     }
     @Override public GuiPreferences preferences() { return preferences; }
     @Override public List<Theme> themes() { return THEMES; }
@@ -164,9 +164,8 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         for (int category = 0; category < CATEGORY_MODULES.length; category++) {
             for (int index : CATEGORY_MODULES[category]) {
                 String name = MODULE_NAMES[index];
-                boolean configurableOnly = index == 21;
                 GuiModule card = new GuiModule(id(name), name, DESCRIPTIONS[index], CATEGORY_NAMES[category],
-                    false, () -> moduleEnabled(index), configurableOnly ? null : value -> setModuleEnabled(index, value));
+                    false, () -> moduleEnabled(index), value -> setModuleEnabled(index, value));
                 if (index == 0) {
                     com.peter.slate.general.autoclicker.AutoclickerSettings.addTo(card, click);
                 } else {
@@ -183,19 +182,6 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
                     card.add(new GuiSetting.Number("proc-title-size", "Proc Title Size", 0.5, 8, false, "x", () -> invincibility.titleScale,
                         value -> { invincibility.titleScale = (float) value; invincibility.save(); }));
                     action(card, "Move Proc Title", () -> MinecraftGuiAccess.setScreen(Minecraft.getInstance(), SlateHudScreen.invincibility(screen, true)));
-                }
-                if (index == 21) {
-                    toggle(card, "Animated background", () -> style.backgroundEnabled,
-                        value -> { style.backgroundEnabled = value; style.save(); });
-                    input(card, "Background GIF file", () -> style.backgroundFile == null ? "" : style.backgroundFile,
-                        value -> { style.backgroundFile = value; style.save(); }, 512, false);
-                    number(card, "Background opacity", 0, 100, () -> Math.round(style.backgroundOpacity * 100),
-                        value -> { style.backgroundOpacity = value / 100F; style.save(); }, "%");
-                    number(card, "Background dimming", 0, 100, () -> Math.round(style.backgroundDim * 100),
-                        value -> { style.backgroundDim = value / 100F; style.save(); }, "%");
-                    action(card, "Reload background", () -> {
-                        if (screen instanceof SlateConfigScreen config) config.reloadBackground();
-                    });
                 }
                 modules.add(card);
             }
@@ -297,6 +283,21 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.slate.general.arraylist.ArrayListHud.module(screen));
         modules.addAll(com.peter.slate.core.backend.BackendModules.modules(screen));
         return modules;
+    }
+
+    @Override public GuiModule styleSettings() {
+        var card = new GuiModule("gui-style", "GUI Style", "Menu colors and background.", "GUI Style", false, () -> true, null);
+        String[] labels = settingNames(21);
+        for (int i = 0; i < labels.length; i++) addSetting(card, 21, i, labels[i]);
+        toggle(card, "Animated background", () -> style.backgroundEnabled, value -> { style.backgroundEnabled = value; style.save(); });
+        input(card, "Background GIF file", () -> style.backgroundFile == null ? "" : style.backgroundFile,
+            value -> { style.backgroundFile = value; style.save(); }, 512, false);
+        number(card, "Background opacity", 0, 100, () -> Math.round(style.backgroundOpacity * 100),
+            value -> { style.backgroundOpacity = value / 100F; style.save(); }, "%");
+        number(card, "Background dimming", 0, 100, () -> Math.round(style.backgroundDim * 100),
+            value -> { style.backgroundDim = value / 100F; style.save(); }, "%");
+        action(card, "Reload background", () -> { if (screen instanceof SlateConfigScreen config) config.reloadBackground(); });
+        return card;
     }
 
     private void addSetting(GuiModule card, int module, int setting, String label) {
