@@ -9,12 +9,16 @@ colors the whole chat prefix, including its brackets. A native small font avoids
 scaling down larger glyphs. All nine categories fit in the standard compact menu.
 The new dark icy theme is applied once on upgrade; other themes remain available.
 
-**gui style -> gui style** also supports a local animated GIF background, with
+The **style** button next to **theme** supports a local animated GIF background, with
 opacity and dimming controls, clipped inside the menu panel. Set its path, enable it, then use **reload background**
 after replacing the file. Relative paths start in Minecraft's `config` directory;
 the default is `config/icyaddons/background.gif`. GIFs load away from the render
 thread, play only in the menu, and release their frames and texture when it closes.
 Personal backgrounds stay local and are not included in release JARs.
+
+**render -> array list** shows enabled modules with the same blue fade as the
+icyaddons branding, sorted by rendered width. Move it in the HUD editor and scroll
+to resize it, or use its size slider. Background and text shadow are optional.
 
 Selected original SkyHanni features are bundled with source credits and licenses.
 Use **Inventory** for attribute shards, inventory/chest highlights, item/chest
