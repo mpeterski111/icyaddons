@@ -133,7 +133,7 @@ public final class BackendHooks {
         for (var feature : BackendCatalog.features()) {
             try {
                 Object section = section(feature);
-                setBoolean(section, field(section, feature.enabledField()), BackendSettings.get().enabled(feature));
+                applyFeatureControls(section, feature, BackendSettings.get().enabled(feature));
             } catch (ReflectiveOperationException error) { throw new IllegalStateException("Invalid upstream toggle: " + feature.id(), error); }
         }
         if (BackendSettings.get().slayerGroundMinimumPrice != null) {
@@ -143,6 +143,10 @@ public final class BackendHooks {
                 field(section, "minimumPrice").setInt(section, BackendSettings.get().slayerGroundMinimumPrice);
             } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot apply slayer drop threshold", error); }
         }
+    }
+    static void applyFeatureControls(Object section, BackendCatalog.Feature feature, boolean enabled) throws ReflectiveOperationException {
+        setBoolean(section, field(section, feature.enabledField()), enabled);
+        if (feature.id().equals("cocoon-display")) setBoolean(section, field(section, "showCocoonContainedMobName"), enabled);
     }
     public static boolean slayerAreaAllowed(boolean original, String area) {
         return original && !"Stronghold".equals(area);

@@ -6,6 +6,12 @@ import java.util.*;
 public final class BackendChecks {
     public static void main(String[] args) throws Exception {
         var features = BackendCatalog.features();
+        var cocoonFeature = features.stream().filter(f -> f.id().equals("cocoon-display")).findFirst().orElseThrow();
+        var cocoon = new com.peter.slate.backend.skyhanni.config.features.CocoonControls();
+        BackendHooks.applyFeatureControls(cocoon, cocoonFeature, true);
+        check(cocoon.showCocoonTimerTillHatch && cocoon.showCocoonContainedMobName, "cocoon enables timer and mob name together");
+        BackendHooks.applyFeatureControls(cocoon, cocoonFeature, false);
+        check(!cocoon.showCocoonTimerTillHatch && !cocoon.showCocoonContainedMobName, "cocoon disable hides both overlays");
         check(features.stream().map(BackendCatalog.Feature::id).distinct().count() == features.size(), "unique controls");
         check(features.stream().filter(BackendCatalog.Feature::tracker).count() == 24, "all 24 original money/drop trackers listed");
         check(BackendHud.utilities().size() == 8, "all eight original utility HUD positions exposed");
