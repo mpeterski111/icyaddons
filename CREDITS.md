@@ -1,5 +1,11 @@
 # Credits
 
+- **ricedotwho / rice.who — dtMap**: Blood Rush Insta Clear adapts their
+  direct room-state transition detection and map-state/rush-door interpretation
+  under BSD-3-Clause. [Original source](https://github.com/ricedotwho/dtMap/blob/0e146e0081d886d8a7c5b918a784ba834eb46033/src/main/kotlin/com/ricedotwho/dtmap/features/BloodRushInstaClear.kt).
+  See [port details](third_party/dtmap/README.md) and the packaged
+  [copyright and license](src/main/resources/third-party/dtMap.txt).
+
 - **SkyHanni contributors** — the original cocoon overlay and hatch timer,
   flare display, profit trackers and selected inventory/combat features are
   bundled from the credited LGPL-2.1 SkyHanni snapshot. See

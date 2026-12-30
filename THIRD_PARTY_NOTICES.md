@@ -1,5 +1,10 @@
 # Third-party notices
 
+Blood Rush Insta Clear adapts dtMap by ricedotwho / rice.who, copyright 2026,
+BSD-3-Clause, revision `0e146e0081d886d8a7c5b918a784ba834eb46033`.
+The original source, license and adaptation details are in `third_party/dtmap`;
+the complete notice is packaged as `third-party/dtMap.txt`.
+
 Auto Blaze Daggers adapts NoammAddons' CC0 1.0 Universal
 `AutoBlazeDagger`, `Dagger`, `HellionShield` and inventory-lore initialization
 at revision `3b373571f4dfdca32e6bb389753cfe7065d0f33f`.
