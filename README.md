@@ -16,6 +16,19 @@ the default is `config/icyaddons/background.gif`. GIFs load away from the render
 thread, play only in the menu, and release their frames and texture when it closes.
 Personal backgrounds stay local and are not included in release JARs.
 
+**dungeons -> insta clear alert** uses ricedotwho's dtMap blood-rush rule:
+after dungeon start, a rush room jumps from unopened/undiscovered directly to
+cleared/green; Fairy rooms and ordinary discovered-to-cleared transitions are
+excluded. Sends `[icyaddons] room insta cleared` to party chat. Credits and the
+BSD license are included; dtMap itself is not required.
+
+Cocoon Display enables both SkyHanni's contained-mob name and hatch timer.
+
+**slayer esp** combines boss and miniboss highlights; **slayer spawn alerts**
+combines both spawn titles. **floor 7 -> storm** combines the timer and alerts.
+Each entry keeps independent feature toggles and original settings; use
+**settings for** to select which feature to edit. The module switch toggles both.
+
 **render -> array list** shows enabled modules with the same blue fade as the
 icyaddons branding, sorted by rendered width. Move it in the HUD editor and scroll
 to resize it, or use its size slider. Background and text shadow are optional.
