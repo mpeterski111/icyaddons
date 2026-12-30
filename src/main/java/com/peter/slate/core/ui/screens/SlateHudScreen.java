@@ -21,6 +21,8 @@ import com.peter.slate.general.ragtimer.RagTimerConfig;
 import com.peter.slate.general.ragtimer.RagStrengthHud;
 import com.peter.slate.general.witherimpact.WitherImpactDisplay;
 import com.peter.slate.general.witherimpact.WitherImpactConfig;
+import com.peter.slate.general.arraylist.ArrayListHud;
+import com.peter.slate.general.arraylist.ArrayListConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
@@ -42,6 +44,7 @@ public class SlateHudScreen extends CopyableScreen {
         DRAGON_TIMERS("M7 Dragons"),
         RAG_STRENGTH("Rag Strength"),
         WITHER_IMPACT("Wither Impact Display"),
+        ARRAY_LIST("Array List"),
         INVINCIBILITY_TIMERS("Invincibility Timers"),
         INVINCIBILITY_TITLE("Invincibility Proc"),
         BACKEND("Added Displays");
@@ -56,6 +59,7 @@ public class SlateHudScreen extends CopyableScreen {
     private final RagTimerConfig rag = RagTimerConfig.get();
     private final WitherImpactConfig wither = WitherImpactConfig.get();
     private boolean draggingWither;
+    private boolean draggingArrayList;
     private Preview focus = Preview.ALL;
     private String selectedElement;
     private CycleButton<String> previewPicker;
@@ -104,6 +108,7 @@ public class SlateHudScreen extends CopyableScreen {
     private int dragonY() { return DragonTimers.hudY(height, font); }
     private RagStrengthHud.Bounds ragBounds() { return RagStrengthHud.bounds(font, RagStrengthHud.PREVIEW, width, height); }
     private WitherImpactDisplay.Bounds witherBounds() { return WitherImpactDisplay.bounds(font, WitherImpactDisplay.preview(), width, height); }
+    private com.peter.slate.general.arraylist.ArrayListModel.Bounds arrayListBounds() { return ArrayListHud.bounds(font, width, height); }
     private int dragOffsetX;
     private int dragOffsetY;
     private final Screen parent;
@@ -122,6 +127,9 @@ public class SlateHudScreen extends CopyableScreen {
     }
     public static SlateHudScreen witherImpact(Screen parent) {
         var screen = new SlateHudScreen(parent); screen.focus = Preview.WITHER_IMPACT; return screen;
+    }
+    public static SlateHudScreen arrayList(Screen parent) {
+        var screen = new SlateHudScreen(parent); screen.focus = Preview.ARRAY_LIST; return screen;
     }
     public static SlateHudScreen backend(Screen parent, String name) {
         var screen = new SlateHudScreen(parent);
@@ -227,6 +235,10 @@ public class SlateHudScreen extends CopyableScreen {
             graphics.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, 0xFFFFFFFF);
         }
         for (var display : backendDisplays) if (showsBackend(display)) BackendHud.draw(display, graphics, font, width, height);
+        if (shows(Preview.ARRAY_LIST)) {
+            var box = arrayListBounds(); ArrayListHud.drawPreview(graphics, font, width, height);
+            graphics.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, 0xFFFFFFFF);
+        }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (selectedElement != null) {
             String hint = "Left + drag to move " + selectedElement;
@@ -248,6 +260,10 @@ public class SlateHudScreen extends CopyableScreen {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (previewPicker.isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
         if (button == 0) selectedElement = null;
+        if (button == 0 && shows(Preview.ARRAY_LIST) && arrayListBounds().contains(event.x(), event.y())) {
+            var box = arrayListBounds(); draggingArrayList = true; selectedElement = "Array List";
+            dragOffsetX = (int)event.x() - box.x(); dragOffsetY = (int)event.y() - box.y(); return true;
+        }
         var backend = backendAt(event.x(), event.y());
         if (button == 0 && backend != null) {
             var box = BackendHud.bounds(backend, font, width, height);
@@ -361,6 +377,9 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingArrayList) {
+            ArrayListHud.move(font, width, height, (int)event.x() - dragOffsetX, (int)event.y() - dragOffsetY); return true;
+        }
         if (draggingWither) {
             var box = witherBounds(); wither.x = CpsHud.clampX((int) event.x() - dragOffsetX, width, box.width());
             wither.y = CpsHud.clampY((int) event.y() - dragOffsetY, height, box.height()); return true;
@@ -432,6 +451,9 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingArrayList && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
+            draggingArrayList = false; ArrayListConfig.get().save(); return true;
+        }
         if (draggingWither && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) { draggingWither = false; wither.save(); return true; }
         if (draggingBackend != null && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingBackend = null; BackendSettings.get().save(); return true;
@@ -491,6 +513,7 @@ public class SlateHudScreen extends CopyableScreen {
     }
 
     @Override public void onClose() {
+        ArrayListConfig.get().save();
         wither.save();
         BackendSettings.get().save();
         invincibility.save();
@@ -507,6 +530,9 @@ public class SlateHudScreen extends CopyableScreen {
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0 || previewPicker.isMouseOver(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
+        if (shows(Preview.ARRAY_LIST) && arrayListBounds().contains(mouseX, mouseY)) {
+            var config = ArrayListConfig.get(); config.scale = Math.clamp(config.scale + step, .5f, 3f); config.save(); return true;
+        }
         var backend = backendAt(mouseX, mouseY);
         if (backend != null) {
             BackendHud.resize(backend, font, width, height, step); BackendSettings.get().save(); return true;
@@ -568,6 +594,9 @@ public class SlateHudScreen extends CopyableScreen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
+        if (shows(Preview.ARRAY_LIST) && arrayListBounds().contains(lastMouseX, lastMouseY) && !previewPicker.isMouseOver(lastMouseX, lastMouseY)) {
+            ArrayListHud.reset(); draggingArrayList = false; return true;
+        }
         var backend = backendAt(lastMouseX, lastMouseY);
         if (backend != null && !previewPicker.isMouseOver(lastMouseX, lastMouseY)) {
             BackendSettings.get().layouts.put(backend.name(), new BackendSettings.Layout());

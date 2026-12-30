@@ -26,6 +26,7 @@ public abstract class AutoclickerHudMixin {
         CallbackInfo ci
     ) {
         ToggleNotifications.render(graphics, minecraft);
+        com.peter.slate.general.arraylist.ArrayListHud.render(graphics, minecraft);
         com.peter.slate.f7.storm.StormTimer.render(graphics, minecraft);
         com.peter.slate.f7.storm.StormAlerts.render(graphics, minecraft);
         com.peter.slate.f7.termreminder.TermReminder.render(graphics, minecraft);

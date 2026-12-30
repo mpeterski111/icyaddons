@@ -53,6 +53,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
     }
 
     public static Screen create(Screen parent) { return new SlateConfigScreen(parent); }
+    public static java.util.List<GuiModule> modulesForHud() { return new SlateGuiAdapter(null).modules(); }
 
     @Override protected void init() {
         updateViewport();

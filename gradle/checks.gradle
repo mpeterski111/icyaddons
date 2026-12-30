@@ -2,6 +2,7 @@ def checkClasses = [
     checkCommandAliases: 'com.peter.slate.core.bootstrap.CommandAliasChecks',
 	checkSkyHanniControls: 'com.peter.slate.core.backend.BackendChecks',
 	checkSlayerPickups: 'com.peter.slate.core.backend.PickupLedgerChecks',
+	checkArrayList: 'com.peter.slate.general.arraylist.ArrayListChecks',
 	checkSlayerBossEsp: 'com.peter.slate.slayer.bossesp.BossEspChecks',
 	checkBlazeTargets: 'com.peter.slate.slayer.bossesp.BlazeTargetChecks',
 	checkSlayerShuriken: 'com.peter.slate.slayer.shuriken.ShurikenChecks',
