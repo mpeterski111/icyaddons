@@ -163,6 +163,7 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         var modules = new ArrayList<GuiModule>();
         for (int category = 0; category < CATEGORY_MODULES.length; category++) {
             for (int index : CATEGORY_MODULES[category]) {
+                if (index == 22) continue;
                 String name = MODULE_NAMES[index];
                 GuiModule card = new GuiModule(id(name), name, DESCRIPTIONS[index], CATEGORY_NAMES[category],
                     false, () -> moduleEnabled(index), value -> setModuleEnabled(index, value));
@@ -182,6 +183,13 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
                     card.add(new GuiSetting.Number("proc-title-size", "Proc Title Size", 0.5, 8, false, "x", () -> invincibility.titleScale,
                         value -> { invincibility.titleScale = (float) value; invincibility.save(); }));
                     action(card, "Move Proc Title", () -> MinecraftGuiAccess.setScreen(Minecraft.getInstance(), SlateHudScreen.invincibility(screen, true)));
+                }
+                if (index == 9) {
+                    var alerts = new GuiModule("storm-alerts", "Storm Alerts", DESCRIPTIONS[22], "Floor 7", false,
+                        () -> moduleEnabled(22), value -> setModuleEnabled(22, value));
+                    var labels = settingNames(22);
+                    for (int i = 0; i < labels.length; i++) addSetting(alerts, 22, i, labels[i]);
+                    card = MergedModules.merge("storm", "Storm", "Storm timer, crush and death alerts.", card, "Timer", alerts, "Alerts");
                 }
                 modules.add(card);
             }
@@ -270,11 +278,13 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.slate.general.fullbright.Fullbright.module());
         modules.add(com.peter.slate.slayer.sven.SvenHelper.module(screen));
         modules.add(com.peter.slate.slayer.shuriken.ShurikenAlert.module(screen));
-        modules.add(com.peter.slate.slayer.miniboss.SlayerMinibossEsp.module(screen));
-        modules.add(com.peter.slate.slayer.bossesp.SlayerBossEsp.module(screen));
+        modules.add(MergedModules.merge("slayer-esp", "Slayer ESP", "Boss and miniboss highlights with independent settings.",
+            com.peter.slate.slayer.bossesp.SlayerBossEsp.module(screen), "Bosses",
+            com.peter.slate.slayer.miniboss.SlayerMinibossEsp.module(screen), "Minibosses"));
         modules.add(com.peter.slate.slayer.blazedaggers.AutoBlazeDaggers.module());
-        modules.add(com.peter.slate.slayer.bossspawn.SlayerBossSpawned.module(screen));
-        modules.add(com.peter.slate.slayer.bossspawn.SlayerBossSpawned.minibossModule(screen));
+        modules.add(MergedModules.merge("slayer-spawn-alerts", "Slayer Spawn Alerts", "Your boss and miniboss spawn titles.",
+            com.peter.slate.slayer.bossspawn.SlayerBossSpawned.module(screen), "Bosses",
+            com.peter.slate.slayer.bossspawn.SlayerBossSpawned.minibossModule(screen), "Minibosses"));
         modules.add(com.peter.slate.general.chatalerts.CustomChatAlerts.module(screen));
         modules.add(com.peter.slate.general.ragtimer.RagTimer.module(screen));
         modules.add(com.peter.slate.general.witherimpact.WitherImpactDisplay.module(screen));

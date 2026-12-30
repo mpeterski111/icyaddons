@@ -18,9 +18,40 @@ public final class BrowserChecks {
         checkCategoryVisibility();
         checkStyleHeader();
         checkRangesAndActions();
+        checkMergedModules();
         checkThemes();
         if (args.length == 1) BrowserPreview.write(args[0]);
         System.out.println("Compact browser selection, controls, scrolling and branding checks passed.");
+    }
+
+    private static void checkMergedModules() {
+        boolean[] enabled = {true, false}, visible = {false};
+        double[] sizes = {1, 2};
+        int[] color = {0}, actions = {0};
+        var boss = new GuiModule("boss", "Boss", "", "Slayer", false, () -> enabled[0], value -> enabled[0] = value);
+        var mini = new GuiModule("mini", "Mini", "", "Slayer", false, () -> enabled[1], value -> enabled[1] = value);
+        boss.add(new GuiSetting.Number("size", "Size", .5, 4, false, "x", () -> sizes[0], value -> sizes[0] = value));
+        mini.add(new GuiSetting.Number("size", "Size", .5, 4, false, "x", () -> sizes[1], value -> sizes[1] = value));
+        mini.add(new GuiSetting.Toggle("conditional", "Conditional", () -> false, value -> {}).visibleWhen(() -> visible[0]));
+        mini.add(new GuiSetting.Color("color", "Color", () -> color[0], value -> color[0] = value).withPicker(() -> actions[0]++));
+        var merged = com.peter.slate.core.ui.settings.MergedModules.merge("slayer", "Slayer", "", boss, "Bosses", mini, "Minibosses");
+        check(merged.isEnabled() && !enabled[1], "merge preserves independent saved toggles");
+        merged.setEnabled(false);
+        check(!enabled[0] && !enabled[1] && !merged.isEnabled(), "master disables both");
+        ((GuiSetting.Toggle)merged.settings.get(1)).set(true);
+        check(!enabled[0] && enabled[1] && merged.isEnabled(), "individual toggle affects only its feature");
+        var select = (GuiSetting.Mode)merged.settings.get(2);
+        var bossSize = (GuiSetting.Number)merged.settings.get(3);
+        var miniSize = (GuiSetting.Number)merged.settings.get(4);
+        check(bossSize.isVisible() && !miniSize.isVisible(), "one section shown at a time");
+        select.set("Minibosses"); miniSize.set(3);
+        check(!bossSize.isVisible() && miniSize.isVisible() && sizes[0] == 1 && sizes[1] == 3, "section edits original config independently");
+        check(!merged.settings.get(5).isVisible(), "original visibility retained");
+        visible[0] = true;
+        check(merged.settings.get(5).isVisible(), "conditional visibility stays live");
+        ((GuiSetting.Color)merged.settings.get(6)).activate();
+        check(actions[0] == 1, "original color picker retained");
+        check(merged.settings.stream().map(setting -> setting.id).distinct().count() == merged.settings.size(), "merged setting ids are unique");
     }
 
     private static void checkControls(int width) {
