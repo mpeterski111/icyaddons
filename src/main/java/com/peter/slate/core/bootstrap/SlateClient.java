@@ -91,6 +91,7 @@ public class SlateClient implements ClientModInitializer {
         DragonTimers.register();
         DragonHealth.register();
         SecretTimers.register();
+        com.peter.slate.dungeons.instaclear.InstaClearAlert.register();
         WarpCooldown.register();
         StarMobEsp.register();
         RoomHighlights.register();
