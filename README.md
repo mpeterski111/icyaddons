@@ -16,12 +16,6 @@ the default is `config/icyaddons/background.gif`. GIFs load away from the render
 thread, play only in the menu, and release their frames and texture when it closes.
 Personal backgrounds stay local and are not included in release JARs.
 
-**dungeons -> insta clear alert** sends `pc [icyaddons] room insta cleared` once
-when your normal room changes to a cleared map checkmark without a Wither Key
-drop. It waits one second for key metadata that arrives after the map update.
-Keys in any tile of the same room suppress the alert; revisiting a previously
-cleared room, puzzle rooms and boss rooms do not send it.
-
 Selected original SkyHanni features are bundled with source credits and licenses.
 Use **Inventory** for attribute shards, inventory/chest highlights, item/chest
 values and experiment alerts; **Render** for deployables and flares; and

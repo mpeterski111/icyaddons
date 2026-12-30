@@ -6,7 +6,6 @@
   "client": [
     "slayer.SvenVisibilityMixin",
     "slayer.SlayerLootPacketMixin",
-    "dungeons.InstaClearPacketMixin",
     "dungeons.etherwarpfix.EtherwarpFixMixin",
     "general.etherwarp.EtherwarpUseMixin",
     "general.etherwarp.EtherwarpSoundMixin",
