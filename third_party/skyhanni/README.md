@@ -46,7 +46,10 @@ Slate adds no restriction on debugging modifications to the LGPL component.
 
 **Inventory** controls attribute shards, including disabled-shard highlights;
 item/chest values, including chest-hover slot highlights; and Superpairs
-rare-book alerts/highlights. **Render** includes Deployable Display and Flare
+rare-book alerts/highlights. Craft Material Collector uses the original recipe
+ingredient aggregation, prices, shopping-list controls and quantity multipliers;
+its independent `inventory.bazaar.craftMaterialsFromBazaarPosition` is editable
+through the HUD editor. **Render** includes Deployable Display and Flare
 Display. **Slayer** includes Slayer Items on Ground.
 
 **Trackers -> Profit Trackers -> Manage Trackers** contains all 24 original
@@ -68,7 +71,7 @@ Stronghold is excluded from both tracking and ground labels. Smoldering Tomb
 and The Wasteland remain valid Inferno areas; other slayer-area rules are retained.
 All utility and tracker HUDs are available in `/slate hud` before discovery.
 Deployable Display, Deployable Reminder, Flare Display, Attribute Shard Helper,
-Hunting Box Value, Estimated Chest Value, Estimated Item Value and Experiment
+Hunting Box Value, Estimated Chest Value, Estimated Item Value, Craft Material Collector and Experiment
 Display each edit their own original config Position. Saved layouts are reapplied
 at startup without replacing captured Position references. Inventory/world
 highlights remain attached to their slots/entities rather than screen coordinates.

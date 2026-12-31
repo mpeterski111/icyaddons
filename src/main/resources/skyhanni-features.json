@@ -4,6 +4,17 @@
   "revision": "d7b54f35f2b73673e173a33a7d4aa4d4162bed30",
   "features": [
     {
+      "id": "craft-material-collector",
+      "name": "Craft Material Collector",
+      "kind": "inventory",
+      "modules": [
+        "at.hannibal2.skyhanni.features.inventory.bazaar.CraftMaterialCollector"
+      ],
+      "config": "inventory.bazaar",
+      "enabledField": "craftMaterialsFromBazaar",
+      "position": "craftMaterialsFromBazaarPosition"
+    },
+    {
       "id": "deployable-display",
       "name": "Deployable Display",
       "kind": "combat",

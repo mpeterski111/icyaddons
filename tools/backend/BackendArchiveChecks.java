@@ -33,7 +33,7 @@ public final class BackendArchiveChecks {
                 for (String service : List.of("api.hypixelapi.HypixelLocationApi", "data.ProfileStorageData", "data.ScoreboardData", "data.ItemAddManager", "data.slayer.SlayerApi", "utils.TabListData", "data.model.TabWidget$Companion"))
                     if (!included.contains("at.hannibal2.skyhanni." + service)) throw new AssertionError("Missing shared feature data service: " + service);
                 if (audit.get("selectedRegisteredModules").getAsInt() >= 400) throw new AssertionError("Selective backend unexpectedly enabled unrelated modules");
-                if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 41)
+                if (audit.get("verifiedUnmodifiedFeatureClasses").getAsInt() != 42)
                     throw new AssertionError("Selected original feature verification incomplete");
                 try (JarFile source = new JarFile(upstream.toFile())) {
                     String original = "at/hannibal2/skyhanni/data/slayer/SlayerApi.class";
@@ -67,6 +67,7 @@ public final class BackendArchiveChecks {
                  var original = new URLClassLoader(originals.toArray(URL[]::new), BackendArchiveChecks.class.getClassLoader())) {
                 checkServices(upstream, backend, modified);
                 checkCocoonAndFlare(modified);
+                checkCraftMaterials(modified);
                 checkPropertyControls(modified);
                 checkPickupPreview(modified);
                 checkConfigTraversal(backend, modified);
@@ -88,6 +89,36 @@ public final class BackendArchiveChecks {
             }
         }
     }
+    private static void checkCraftMaterials(ClassLoader loader) throws Exception {
+        String root = "com.peter.slate.backend.skyhanni.";
+        Class<?> stack = Class.forName(root + "utils.PrimitiveItemStack", true, loader);
+        var constructor = stack.getDeclaredConstructor(String.class, int.class); constructor.setAccessible(true);
+        Class<?> collector = Class.forName(root + "features.inventory.bazaar.CraftMaterialCollector", true, loader);
+        Object instance = collector.getField("INSTANCE").get(null);
+        var calculate = collector.getDeclaredMethod("calculateMaterialsNeeded", Map.class); calculate.setAccessible(true);
+        Map<Integer, Object> slots = new LinkedHashMap<>();
+        for (int slot : List.of(19, 21)) slots.put(slot, constructor.newInstance("ENCHANTED_GOLD_BLOCK", 16));
+        slots.put(10, constructor.newInstance("GOLDEN_TOOTH", 32));
+        slots.put(12, constructor.newInstance("GOLDEN_TOOTH", 8));
+        slots.put(28, constructor.newInstance("GOLDEN_TOOTH", 8));
+        slots.put(30, constructor.newInstance("GOLDEN_TOOTH", 32));
+        slots.put(20, constructor.newInstance("GOLD_CHESTPLATE", 1));
+        slots.put(29, constructor.newInstance("GOLD_NUGGET", 64));
+        slots.put(23, constructor.newInstance("CRAFTING_TABLE", 1));
+        slots.put(25, constructor.newInstance("WOLFHOUND_CHESTPLATE", 1));
+        slots.put(32, constructor.newInstance("GOLD_PICKAXE", 1));
+        slots.put(54, constructor.newInstance("GOLDEN_TOOTH", 64));
+        var name = stack.getDeclaredField("internalName"); name.setAccessible(true);
+        var amount = stack.getDeclaredField("amount"); amount.setAccessible(true);
+        Map<String, Integer> actual = new HashMap<>();
+        for (Object material : (List<?>) calculate.invoke(instance, slots))
+            actual.put((String) name.get(material), amount.getInt(material));
+        if (!actual.equals(Map.of("ENCHANTED_GOLD_BLOCK", 32, "GOLDEN_TOOTH", 80, "GOLD_CHESTPLATE", 1, "GOLD_NUGGET", 64)))
+            throw new AssertionError("Original recipe materials do not merge repeated ingredients or ignore menu/player slots: " + actual);
+        if (!((List<?>) calculate.invoke(instance, Map.of())).isEmpty()) throw new AssertionError("Empty recipe invented materials");
+        System.out.println("Original Craft Material Collector aggregates recipe ingredients and excludes result, menu and player inventory slots.");
+    }
+
     private static void checkCocoonAndFlare(ClassLoader loader) throws Exception {
         Class<?> event = Class.forName("com.peter.slate.backend.skyhanni.events.entity.update.EntityEquipmentUpdateEvent", false, loader);
         Class<?> living = Class.forName("net.minecraft.world.entity.LivingEntity", false, loader);
@@ -344,7 +375,7 @@ public final class BackendArchiveChecks {
         layoutType.getField("x").setInt(layout, 230); applyPosition.invoke(null, flare, layout);
         if (!position.getMethod("getX").invoke(flare).equals(230) || !position.getMethod("getX").invoke(deployable).equals(82))
             throw new AssertionError("Original utility positions are not independent");
-        System.out.println("All eight utility HUD paths resolved; real upstream positions accept independent saved coordinates and scales.");
+        System.out.println("All utility HUD paths resolved; real upstream positions accept independent saved coordinates and scales.");
         Object positions = Class.forName(root + "config.core.config.PositionList", true, loader).getConstructor().newInstance();
         @SuppressWarnings("unchecked") List<Object> list = (List<Object>) positions;
         list.add(point);

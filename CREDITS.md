@@ -6,7 +6,7 @@
   See [port details](third_party/dtmap/README.md) and the packaged
   [copyright and license](src/main/resources/third-party/dtMap.txt).
 
-- **SkyHanni contributors** — the original cocoon overlay and hatch timer,
+- **SkyHanni contributors** — the original Craft Material Collector, cocoon overlay and hatch timer,
   flare display, profit trackers and selected inventory/combat features are
   bundled from the credited LGPL-2.1 SkyHanni snapshot. See
   [integration details](third_party/skyhanni/README.md) and

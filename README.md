@@ -24,6 +24,11 @@ BSD license are included; dtMap itself is not required.
 
 Cocoon Display enables both SkyHanni's contained-mob name and hatch timer.
 
+**inventory -> craft material collector** shows SkyHanni's original ingredient
+list and estimated prices in the recipe view, including its shopping-list button
+and quantity multipliers. Move and resize it through the feature's Move / Size
+button or the HUD editor. The original SkyHanni implementation is bundled unchanged.
+
 **slayer esp** combines boss and miniboss highlights; **slayer spawn alerts**
 combines both spawn titles. **floor 7 -> storm** combines the timer and alerts.
 Each entry keeps independent feature toggles and original settings; use

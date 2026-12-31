@@ -14,6 +14,8 @@ public final class BackendHud {
         }
     }
     private static final List<Display> UTILITIES = List.of(
+        display("Craft Material Collector", "inventory.bazaar.craftMaterialsFromBazaarPosition", "craft-material-collector",
+            "Craft Wolfhound Chestplate", "32x Enchanted Gold Block", "80x Golden Tooth", "Add to craft material collector!"),
         display("Deployable Display", "combat.deployable.position", "deployable-display", "Overflux Power Orb: 28s"),
         display("Deployable Reminder", "combat.deployable.deployableReminder.warningPosition", "deployable-display", "Your Overflux has expired"),
         display("Flare Display", "combat.flare.position", "flare-display", "SOS Flare: 2m 40s"),

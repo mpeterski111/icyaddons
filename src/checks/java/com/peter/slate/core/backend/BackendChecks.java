@@ -14,9 +14,12 @@ public final class BackendChecks {
         check(!cocoon.showCocoonTimerTillHatch && !cocoon.showCocoonContainedMobName, "cocoon disable hides both overlays");
         check(features.stream().map(BackendCatalog.Feature::id).distinct().count() == features.size(), "unique controls");
         check(features.stream().filter(BackendCatalog.Feature::tracker).count() == 24, "all 24 original money/drop trackers listed");
-        check(BackendHud.utilities().size() == 8, "all eight original utility HUD positions exposed");
+        check(BackendHud.utilities().size() == 9, "all nine original utility HUD positions exposed");
         check(BackendHud.utility("Deployable Display") != null && BackendHud.utility("Flare Display") != null, "deployable and flare editor entries");
-        check(BackendHud.utilities().stream().map(BackendHud.Display::positionPath).distinct().count() == 8, "every utility has an independent original position");
+        check(BackendHud.utilities().stream().map(BackendHud.Display::positionPath).distinct().count() == 9, "every utility has an independent original position");
+        var craftingFeature = features.stream().filter(feature -> feature.id().equals("craft-material-collector")).findFirst().orElseThrow();
+        check(craftingFeature.config().equals("inventory.bazaar") && craftingFeature.enabledField().equals("craftMaterialsFromBazaar"), "original craft material toggle exposed");
+        check(BackendHud.utility("Craft Material Collector").positionPath().equals("inventory.bazaar.craftMaterialsFromBazaarPosition"), "craft materials edits its original independent position");
         for (var display : BackendHud.utilities())
             check(features.stream().anyMatch(feature -> feature.id().equals(display.featureId())), "HUD entry belongs to a selected feature");
         var edge = new BackendSettings.Layout(); edge.x = 900; edge.y = -40; edge.scale = 2;
