@@ -27,7 +27,6 @@ public final class PartyWhitelist {
 
     private static String leader = "";
     private static boolean readingList;
-    private static int cooldown;
     private static int listTimeout;
 
     private PartyWhitelist() {
@@ -161,22 +160,9 @@ public final class PartyWhitelist {
             pending.clear();
         }
 
-        if (cooldown > 0) {
-            cooldown--;
-            return;
-        }
-
         if (!ready.isEmpty()) {
-            String name = ready.iterator().next();
-            ready.remove(name);
-
-            if (leader.equals(key(client.player.getGameProfile().name()))
-                    && PartyWhitelistConfig.get().contains(name)
-                    && attempted.add(name)) {
-                client.getConnection().sendCommand("party promote " + name);
-                cooldown = 20;
-            }
-
+            flushPromotions(key(client.player.getGameProfile().name()), PartyWhitelistConfig.get()::contains,
+                client.getConnection()::sendCommand);
             return;
         }
 
@@ -184,8 +170,19 @@ public final class PartyWhitelist {
             leader = "";
             readingList = true;
             listTimeout = 100;
-            cooldown = 20;
             client.getConnection().sendCommand("party list");
+        }
+    }
+
+    /** Flush every verified member together, without a timer between names. */
+    static void flushPromotions(String localName, java.util.function.Predicate<String> whitelisted,
+                                java.util.function.Consumer<String> send) {
+        var iterator = ready.iterator();
+        while (iterator.hasNext()) {
+            String name = iterator.next();
+            iterator.remove();
+            if (leader.equals(key(localName)) && whitelisted.test(name) && attempted.add(name))
+                send.accept("party promote " + name);
         }
     }
 
@@ -195,7 +192,6 @@ public final class PartyWhitelist {
         attempted.clear();
         leader = "";
         readingList = false;
-        cooldown = 0;
         listTimeout = 0;
     }
 

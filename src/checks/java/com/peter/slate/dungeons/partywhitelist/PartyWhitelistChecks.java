@@ -33,6 +33,7 @@ public final class PartyWhitelistChecks {
                 check(files.noneMatch(path -> path.getFileName().toString().endsWith(".tmp")), "no leftover temporary saves");
             }
             gui(directory);
+            promotions();
         } finally {
             Path temporaryRoot = Path.of(System.getProperty("java.io.tmpdir")).toRealPath();
             check(directory.toRealPath().startsWith(temporaryRoot)
@@ -41,7 +42,7 @@ public final class PartyWhitelistChecks {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
             }
         }
-        System.out.println("Party whitelist validation, persistence, GUI add/remove, rollback and queued-promotion cancellation checks passed.");
+        System.out.println("Party whitelist persistence, GUI editing, cancellation, immediate multi-player promotion and role checks passed.");
     }
 
     private static void gui(Path directory) throws Exception {
@@ -87,6 +88,24 @@ public final class PartyWhitelistChecks {
 
     private static GuiSetting setting(GuiModule module, String id) {
         return module.settings.stream().filter(setting -> setting.id.equals(id)).findFirst().orElseThrow();
+    }
+    private static void promotions() throws Exception {
+        queue("ready").clear(); queue("attempted").clear(); queue("pending").clear();
+        Field leader = PartyWhitelist.class.getDeclaredField("leader");
+        leader.setAccessible(true);
+        leader.set(null, "owner");
+        var sent = new ArrayList<String>();
+        queue("ready").addAll(List.of("alice", "bob", "removed"));
+        PartyWhitelist.flushPromotions("Owner", Set.of("alice", "bob")::contains, sent::add);
+        check(sent.equals(List.of("party promote alice", "party promote bob")), "both verified names promote immediately in one flush");
+        check(queue("ready").isEmpty(), "flush consumes every candidate");
+        queue("ready").addAll(List.of("alice", "bob"));
+        PartyWhitelist.flushPromotions("owner", name -> true, sent::add);
+        check(sent.size() == 2, "repeated events do not promote either name twice");
+        queue("ready").add("charlie");
+        PartyWhitelist.flushPromotions("someone_else", name -> true, sent::add);
+        check(sent.size() == 2 && !queue("attempted").contains("charlie"), "non-leaders cannot promote");
+        queue("ready").clear(); queue("attempted").clear(); leader.set(null, "");
     }
     @SuppressWarnings("unchecked")
     private static Set<String> queue(String name) throws Exception {
