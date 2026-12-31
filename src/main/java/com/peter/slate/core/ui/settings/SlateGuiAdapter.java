@@ -300,9 +300,15 @@ final class SlateGuiAdapter implements ClientGuiAdapter {
         var card = new GuiModule("gui-style", "GUI Style", "Menu colors and background.", "GUI Style", false, () -> true, null);
         String[] labels = settingNames(21);
         for (int i = 0; i < labels.length; i++) addSetting(card, 21, i, labels[i]);
-        toggle(card, "Animated background", () -> style.backgroundEnabled, value -> { style.backgroundEnabled = value; style.save(); });
+        toggle(card, "Animated background", () -> style.backgroundEnabled, value -> {
+            style.backgroundEnabled = value; style.save();
+            com.peter.slate.core.ui.background.MenuBackground.preload();
+        });
         input(card, "Background GIF file", () -> style.backgroundFile == null ? "" : style.backgroundFile,
-            value -> { style.backgroundFile = value; style.save(); }, 512, false);
+            value -> {
+                style.backgroundFile = value; style.save();
+                com.peter.slate.core.ui.background.MenuBackground.preload();
+            }, 512, false);
         number(card, "Background opacity", 0, 100, () -> Math.round(style.backgroundOpacity * 100),
             value -> { style.backgroundOpacity = value / 100F; style.save(); }, "%");
         number(card, "Background dimming", 0, 100, () -> Math.round(style.backgroundDim * 100),

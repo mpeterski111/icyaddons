@@ -42,6 +42,7 @@ public final class GifBackgroundChecks {
             check(animation.pixels(0)[0] == 0xFF0000FF, "RGBA upload stores red in the correct channel");
             check(animation.pixels(1)[1] == 0xFFFF0000 && animation.pixels(1)[0] == 0xFF0000FF, "delta frames composite at their offsets");
             check(animation.pixels(2)[1] == 0xFF0000FF && animation.pixels(2)[5] == 0xFF00FF00, "restore-to-previous disposal removes the prior patch");
+            cache(file, animation);
             Thread.currentThread().interrupt();
             try { GifAnimation.read(file); throw new AssertionError("cancelled GIF load continued"); }
             catch (InterruptedIOException expected) { }
@@ -54,7 +55,44 @@ public final class GifBackgroundChecks {
             var animation = GifAnimation.read(java.nio.file.Path.of(args[0]));
             System.out.println("Local GIF: " + animation.frameCount() + " frames, " + animation.width() + "x" + animation.height() + ", " + animation.durationMillis() + " ms");
         }
-        System.out.println("GIF composition, disposal, timing, color and cancellation checks passed.");
+        System.out.println("GIF composition, disposal, timing, color, preload reuse, reload and cancellation checks passed.");
+    }
+
+    private static void cache(java.nio.file.Path file, GifAnimation animation) throws Exception {
+        int[] reads = {0};
+        var cache = new GifCache(Runnable::run, path -> { reads[0]++; return GifAnimation.read(path); });
+        var preloaded = cache.request(file);
+        check(preloaded.isDone() && preloaded.get().frameCount() == 3, "preload completes before menu open");
+        for (int open = 0; open < 5; open++) {
+            var reopened = cache.request(file.getParent().resolve(".").resolve(file.getFileName()));
+            check(reopened == preloaded && reopened.get() == preloaded.get(), "reopening immediately reuses decoded frames");
+        }
+        check(reads[0] == 1, "repeated opens perform no GIF reads");
+        cache.clear();
+        check(cache.request(file) != preloaded && reads[0] == 2, "explicit reload decodes the same path again");
+
+        var tasks = new java.util.ArrayList<Runnable>();
+        var asynchronous = new GifCache(tasks::add, path -> { reads[0]++; return animation; });
+        var stale = asynchronous.request(file);
+        var current = asynchronous.request(file.resolveSibling("replacement.gif"));
+        check(stale.isCancelled() && !current.isDone(), "file changes cancel the pending old decode");
+        tasks.get(0).run();
+        check(reads[0] == 2, "a cancelled preload cannot decode or overwrite the replacement");
+        tasks.get(1).run();
+        check(current.isDone() && current.get() == animation, "the replacement is available on its first open");
+        var queued = asynchronous.request(file);
+        asynchronous.clear();
+        tasks.get(2).run();
+        check(queued.isCancelled() && reads[0] == 3, "disabling cancels queued work");
+
+        var failing = new GifCache(Runnable::run, path -> { throw new IOException("missing"); });
+        var failure = failing.request(file);
+        try { failure.get(); throw new AssertionError("load failure was lost"); }
+        catch (java.util.concurrent.ExecutionException expected) { check(expected.getCause() instanceof IOException, "failure preserved for the menu"); }
+        check(failing.request(file) == failure, "failed files are not retried every frame");
+        failing.clear();
+        check(failing.request(file) != failure, "reload permits recovery after a load error");
+        cache.clear(); asynchronous.clear(); failing.clear();
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 }

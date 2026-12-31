@@ -13,7 +13,9 @@ The **style** button next to **theme** supports a local animated GIF background,
 opacity and dimming controls, clipped inside the menu panel. Set its path, enable it, then use **reload background**
 after replacing the file. Relative paths start in Minecraft's `config` directory;
 the default is `config/icyaddons/background.gif`. GIFs load away from the render
-thread, play only in the menu, and release their frames and texture when it closes.
+thread at client startup and reuse the decoded frames on every menu open. Playback
+and texture uploads stop when the menu closes; its GPU texture is released. Only
+one animation is cached (up to 48 MiB), cleared when disabled or explicitly reloaded.
 Personal backgrounds stay local and are not included in release JARs.
 
 **dungeons -> insta clear alert** uses ricedotwho's dtMap blood-rush rule:

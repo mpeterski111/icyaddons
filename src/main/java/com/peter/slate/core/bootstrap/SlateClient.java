@@ -62,6 +62,7 @@ public class SlateClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LOGGER.info("[slate] Initializing merged mod...");
+        com.peter.slate.core.ui.background.MenuBackground.preload();
         ToggleNotifications.register();
         com.peter.slate.general.arraylist.ArrayListHud.register();
         com.peter.slate.core.backend.BackendHooks.register();

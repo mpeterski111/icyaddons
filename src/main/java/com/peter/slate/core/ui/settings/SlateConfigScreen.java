@@ -134,7 +134,7 @@ public final class SlateConfigScreen extends Screen implements GuiHost {
 
     @Override public boolean isPauseScreen() { return false; }
     @Override public void removed() { background.close(); }
-    public void reloadBackground() { background.close(); }
+    public void reloadBackground() { background.reload(); }
     @Override public void onClose() { close(); }
     @Override public GuiRenderer renderer() { return renderer; }
     @Override public GuiViewport viewport() { return viewport; }
