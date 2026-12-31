@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** A separately positioned strength title; it never changes the countdown's layout. */
 public final class RagStrengthHud {
-    public static final String PREVIEW = "855 strength";
+    public static final String PREVIEW = "+855 strength";
     public record Bounds(int x, int y, int width, int height, float scale) { }
 
     private RagStrengthHud() { }

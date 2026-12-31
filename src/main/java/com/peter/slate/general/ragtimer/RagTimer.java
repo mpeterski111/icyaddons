@@ -176,7 +176,7 @@ public final class RagTimer {
             if (line != null) drawTitle(graphics, client, text, line, STATE.buff() ? config.buffRgb : config.channelRgb);
         }
         String strength = config.showStrengthTitle ? RagStrength.amount(STATE.titleStrength()) : null;
-        if (strength != null) RagStrengthHud.draw(graphics, client.font, strength, graphics.guiWidth(), graphics.guiHeight());
+        if (strength != null) RagStrengthHud.draw(graphics, client.font, "+" + strength, graphics.guiWidth(), graphics.guiHeight());
     }
 
     private static void drawTitle(GuiGraphicsExtractor graphics, Minecraft client, String text, RagTitleLayout.Line line, int rgb) {
